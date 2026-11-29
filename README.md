@@ -16,7 +16,7 @@ Built for Unraid and trusted home/Tailscale networks. The responsive layout supp
 ## What’s on the board?
 
 - **Meal planner:** breakfast, lunch and dinner for today and the next six days. Past days stay out of the menu; move forward in seven-day blocks and tap **Today** to return.
-- **Family calendar:** add your own plans or connect one private iCal/ICS feed, including Google Calendar. Imported plans are read-only.
+- **Family calendar:** opens with today and the next six days. Browse earlier or later seven-day blocks and tap **Today** to return to the week ahead. Add your own plans or connect one private iCal/ICS feed, including Google Calendar. Imported plans are read-only.
 - **Chores and jobs:** assign a person and due date, tick things off, and reopen them when needed. The list spans all dates.
 - **Little notes:** reminders, good ideas and messages on sticky notes in four paper colours.
 - **Your family:** change the household name and family members in settings.

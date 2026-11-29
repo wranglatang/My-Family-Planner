@@ -58,3 +58,12 @@ test('a Sunday meal range loads the coming six days and excludes the previous we
  // Historical plans remain stored; only their visibility changes.
  assert.equal((await request('meals')).data.length,6);
 });
+test('calendar ranges return the coming week and can retrieve historical plans',async t=>{
+ const {request}=await setup(t);
+ for(const [date,title] of [['2026-11-23','Last Monday'],['2026-11-28','Yesterday'],['2026-11-29','Today'],['2026-12-04','Coming Friday'],['2026-12-06','Next block']]){
+  assert.equal((await request('events','POST',{date,title,time:'12:00'})).status,201);
+ }
+ assert.deepEqual((await request('board?week=2026-11-29')).data.events.map(event=>event.title),['Today','Coming Friday']);
+ assert.deepEqual((await request('board?week=2026-11-22')).data.events.map(event=>event.title),['Last Monday','Yesterday']);
+ assert.equal((await request('events')).data.length,5);
+});

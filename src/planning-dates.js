@@ -1,12 +1,20 @@
-// Meal planning looks ahead from today rather than back to the start of a calendar week.
-export function upcomingMealDays(today, offset = 0) {
+// Both planners start today. Calendar navigation can also browse historical blocks.
+function sevenDays(today, offset) {
   const start = new Date(`${today}T12:00:00Z`);
-  start.setUTCDate(start.getUTCDate() + Math.max(0, offset));
+  start.setUTCDate(start.getUTCDate() + offset);
   return Array.from({length:7}, (_,index) => {
     const date = new Date(start);
     date.setUTCDate(date.getUTCDate() + index);
     return date.toISOString().slice(0,10);
   });
+}
+
+export function upcomingMealDays(today, offset = 0) {
+  return sevenDays(today, Math.max(0, offset));
+}
+
+export function calendarWeekDays(today, offset = 0) {
+  return sevenDays(today, offset);
 }
 
 export function formatPlanningRange(start, end) {
