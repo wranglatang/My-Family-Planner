@@ -64,6 +64,20 @@ These commands change only the named directory, not existing files inside it. Wh
 
 See [Unraid deployment details](deploy/README.md) for the raw template URL, appdata guidance and CA status.
 
+## Troubleshooting: unable to open database file
+
+This usually means the container user cannot write to its mapped appdata directory. SQLite must write both the database and journal files in that directory.
+
+For a manual Unraid installation using the standard `nobody:users` appdata owner:
+
+1. Edit **my-family** in Unraid’s Docker tab and enable **Advanced View**.
+2. Set **Extra Parameters** to `--user=99:100 --security-opt=no-new-privileges:true --cap-drop=ALL`.
+3. Confirm `/mnt/user/appdata/my-family` maps to `/data` with read-write access, then **Apply**.
+
+The image defaults to `node` (`1000:1000`); Unraid appdata commonly belongs to `99:100`. A directory owned by `99:100` with permissions `755` is writable by its owner, but not by the default image user. The CA template already supplies the correct override. A manually created container needs it too.
+
+If the folder uses a different owner, match the container user to that owner or deliberately adjust ownership of this app’s directory and existing database files. Do not delete the database, run the application as root, or set permissions to `777`. If ownership already matches, check for read-only mappings, an incorrect `DATA_DIR`, read-only existing database/journal files, or a full/unavailable appdata disk. The startup log reports the database path and runtime user; it does not automatically change permissions or reset data.
+
 ## Install with Docker Compose
 
 Download or clone this repository, then run:

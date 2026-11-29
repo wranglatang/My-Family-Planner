@@ -56,6 +56,8 @@ jobs:
             --tag my-family:release .
       - name: Test the exact release candidate
         run: bash scripts/check-container.sh my-family:release
+      - name: Test appdata permission diagnostics and recovery
+        run: bash scripts/check-storage-permissions.sh my-family:release
       - name: Sign into GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:

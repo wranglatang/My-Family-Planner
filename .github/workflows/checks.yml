@@ -55,3 +55,5 @@ jobs:
           sudo chown 99:100 "$data_dir"
           sudo chmod 700 "$data_dir"
           CHECK_BIND_DIR="$data_dir" CHECK_USER=99:100 bash scripts/check-container.sh my-family:check
+      - name: Reproduce appdata ownership mismatch and verify recovery
+        run: bash scripts/check-storage-permissions.sh my-family:check

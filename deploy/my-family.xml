@@ -18,7 +18,7 @@
   <ExtraParams>--user=99:100 --security-opt=no-new-privileges:true --cap-drop=ALL</ExtraParams>
   <Requires>Trusted home network or Tailscale access. Appdata must be writable by UID 99 / GID 100.</Requires>
   <License>MIT</License>
-  <Changes>0.1.1: New corkboard house icon for Unraid, browsers and phone home screens, plus updated installation, backup and release documentation.</Changes>
+  <Changes>0.1.2: Clear database-permission startup diagnostics and regression checks for manual Unraid installations with an appdata ownership mismatch.</Changes>
   <Config Name="Web interface" Target="3001" Default="3080" Mode="tcp" Description="Host port for the family hub." Type="Port" Display="always" Required="true" Mask="false">3080</Config>
   <Config Name="Family data" Target="/data" Default="/mnt/user/appdata/my-family" Mode="rw" Description="Persistent database, including private calendar connection. Preserve and back up this directory when updating. The container runs as UID 99 / GID 100." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/my-family</Config>
   <Config Name="Time zone" Target="TZ" Default="Europe/London" Description="Household time zone for imported calendar events." Type="Variable" Display="always" Required="true" Mask="false">Europe/London</Config>

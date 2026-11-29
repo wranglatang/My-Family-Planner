@@ -66,4 +66,13 @@ export function createApp({dbPath=process.env.DATA_DIR ? resolve(process.env.DAT
   });
   return {server,store};
 }
-if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){const {server}=createApp();server.listen(Number(process.env.PORT || 3001),process.env.HOST || '0.0.0.0',()=>console.log(`My Family is ready at http://localhost:${process.env.PORT || 3001}`));}
+if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  try {
+    const {server}=createApp();
+    server.listen(Number(process.env.PORT || 3001),process.env.HOST || '0.0.0.0',()=>console.log(`My Family is ready at http://localhost:${process.env.PORT || 3001}`));
+  } catch (error) {
+    if(error.code !== 'FAMILY_STORAGE_ERROR') throw error;
+    console.error(error.message);
+    process.exitCode=1;
+  }
+}
