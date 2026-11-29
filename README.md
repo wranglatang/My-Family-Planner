@@ -146,6 +146,10 @@ This is one-way import, not Google OAuth or two-way editing. Calendar errors app
 | `SEED_DEMO` | `false` everywhere | Seed example content only on first launch |
 | `API_TOKEN` | Unset | Optional shared household token for all app-data API requests |
 
+## iPhone meals widget
+
+Use the [Scriptable daily meals widget](integrations/scriptable/README.md) to put today’s breakfast, lunch and dinner on your Home Screen. It connects to the existing API, supports small, medium and large widgets, and opens the hub when tapped. Run it once in Scriptable to configure the server address and optional household token.
+
 ## JSON API
 
 All responses use JSON. There is no browser CORS allowance for other sites. Server-side services and phone shortcuts can use the API directly; a browser widget should use its own backend proxy. Dates are `YYYY-MM-DD`; times are 24-hour `HH:mm` in household time.
