@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Container version="2">
+  <Name>my-family</Name>
+  <Repository>ghcr.io/wranglatang/my-family-planner:latest</Repository>
+  <Registry>https://github.com/wranglatang/My-Family-Planner/pkgs/container/my-family-planner</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/wranglatang/My-Family-Planner/issues</Support>
+  <Project>https://github.com/wranglatang/My-Family-Planner</Project>
+  <ReadMe>https://raw.githubusercontent.com/wranglatang/My-Family-Planner/main/README.md</ReadMe>
+  <Overview>A shared family corkboard for weekly breakfast, lunch and dinner plans, a family calendar, assigned chores and sticky notes. Data is saved on your server and a JSON API supports home displays and phone widgets. Connect a private iCal feed in Family settings. Early first-draft release: intended for trusted home and Tailscale networks. There are no individual accounts; anyone with access can edit the shared board unless you set the optional household access token. Tailscale is not included in this container. Back up appdata before updates.</Overview>
+  <Category>HomeAutomation: Tools:Utilities</Category>
+  <ExtraSearchTerms>family planner meals calendar chores notes corkboard dashboard tailscale</ExtraSearchTerms>
+  <WebUI>http://[IP]:[PORT:3001]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/wranglatang/My-Family-Planner/main/deploy/my-family.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/wranglatang/My-Family-Planner/main/public/favicon.svg</Icon>
+  <ExtraParams>--user=99:100 --security-opt=no-new-privileges:true --cap-drop=ALL</ExtraParams>
+  <Requires>Trusted home network or Tailscale access. Appdata must be writable by UID 99 / GID 100.</Requires>
+  <License>MIT</License>
+  <Changes>0.1.0: First draft with meal planning, calendar feeds, chores, notes, persistent data and a JSON API.</Changes>
+  <Config Name="Web interface" Target="3001" Default="3080" Mode="tcp" Description="Host port for the family hub." Type="Port" Display="always" Required="true" Mask="false">3080</Config>
+  <Config Name="Family data" Target="/data" Default="/mnt/user/appdata/my-family" Mode="rw" Description="Persistent database, including private calendar connection. Preserve and back up this directory when updating. The container runs as UID 99 / GID 100." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/my-family</Config>
+  <Config Name="Time zone" Target="TZ" Default="Europe/London" Description="Household time zone for imported calendar events." Type="Variable" Display="always" Required="true" Mask="false">Europe/London</Config>
+  <Config Name="Household access token" Target="API_TOKEN" Default="" Description="Optional shared access token. When set, browsers and API clients must provide it. Keep container templates and backups private." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Example content" Target="SEED_DEMO" Default="false" Description="Set true for example plans on the first launch only. Does not modify an existing database." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+</Container>

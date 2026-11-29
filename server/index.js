@@ -1,0 +1,69 @@
+import http from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { timingSafeEqual } from 'node:crypto';
+import { openStore, dateKey, monday, addDays } from './store.js';
+import { readFeed } from './calendar.js';
+const APP_VERSION=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
+const kinds=['meals','chores','events','notes'];
+function fail(message,status=400){throw Object.assign(new Error(message),{status});}
+function string(value,max=500){return typeof value==='string' && value.length<=max;}
+function validDate(value){return /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;}
+function validate(kind,b) {
+  if(!b || typeof b!=='object' || Array.isArray(b))fail('Expected an object.');
+  if(!string(b.title,160) || !b.title.trim())fail('Please add a title (up to 160 characters).');
+  const out={title:b.title.trim()};
+  if(kind!=='notes') {if(!validDate(b.date))fail('Choose a valid date.'); out.date=b.date;}
+  if(kind==='meals'){if(!['breakfast','lunch','dinner'].includes(b.slot))fail('Choose breakfast, lunch, or dinner.');out.slot=b.slot;}
+  if(kind==='chores'){if(typeof b.done!=='boolean')fail('done must be true or false.');out.done=b.done;}
+  if(['chores','events'].includes(kind)){if(!string(b.member || '',80))fail('Invalid person.');out.member=b.member || 'Anyone';}
+  if(kind==='events') {if(b.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time))fail('Choose a valid time.');out.time=b.time||'';if(!string(b.detail||'',1000))fail('Details are too long.');out.detail=b.detail||'';}
+  if(kind==='notes'){if(!string(b.text||'',2000))fail('Note is too long.');out.text=b.text||'';}
+  if(['notes','events'].includes(kind))out.color=['yellow','sage','blue','peach'].includes(b.color)?b.color:'yellow';
+  return out;
+}
+async function body(req){let content='';for await(const chunk of req){content+=chunk;if(content.length>20000)fail('Request too large.',413);}try{return JSON.parse(content || '{}');}catch{fail('Invalid JSON.');}}
+export function createApp({dbPath=process.env.DATA_DIR ? resolve(process.env.DATA_DIR,'family.db') : resolve('data/family.db'),seed=process.env.SEED_DEMO!=='false',token=process.env.API_TOKEN || ''}={}) {
+  const store=openStore(dbPath,seed); let cache=null;
+  async function feed(from,to,refresh=false){const config=store.setting('calendar');if(!config?.url)return {events:[],connected:false};
+    if(!refresh && cache && cache.from===from && cache.to===to && Date.now()-cache.at<300000)return cache.result;
+    try{const events=await readFeed(config.url,from,to);const result={events,connected:true,syncedAt:new Date().toISOString()};cache={from,to,at:Date.now(),result};return result;}catch{return {events:[],connected:true,error:'Could not refresh the calendar. Check the private link and network connection in settings.'};}}
+  const server=http.createServer(async(req,res)=>{
+    const url=new URL(req.url,'http://localhost'); const path=url.pathname;
+    function json(value,status=200){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));}
+    try{
+      res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
+      if(path==='/api/health')return json({ok:true,version:APP_VERSION});
+      if(path.startsWith('/api/')){
+        if(token){const supplied=(req.headers.authorization || '').replace(/^Bearer /,'');const a=Buffer.from(supplied),b=Buffer.from(token);if(a.length!==b.length || !timingSafeEqual(a,b))return json({error:'Enter your household access token to open the board.'},401);}
+        if(req.headers.origin && req.headers.origin!==`http://${req.headers.host}` && req.headers.origin!==`https://${req.headers.host}` && req.headers.origin!=='http://127.0.0.1:5173' && req.headers.origin!=='http://localhost:5173')fail('Origin not allowed.',403);
+        const parts=path.split('/').filter(Boolean);const kind=parts[1], id=parts[2];
+        const week=url.searchParams.get('week') || monday(dateKey());if(!validDate(week))fail('Invalid week date.');
+        if(kind==='board' && req.method==='GET'){const calendar=await feed(week,addDays(week,6));return json({family:store.setting('family'),week,meals:store.all('meals').filter(x=>x.date>=week && x.date<=addDays(week,6)),events:[...store.all('events').filter(x=>x.date>=week && x.date<=addDays(week,6)),...calendar.events].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),chores:store.all('chores'),notes:store.all('notes'),calendar:{...calendar,events:undefined},apiVersion:1,appVersion:APP_VERSION});}
+        if(kind==='family'){if(req.method==='GET')return json(store.setting('family'));if(req.method==='PUT'){const b=await body(req);if(!string(b.name,60)||!b.name.trim()||!Array.isArray(b.members)||b.members.length>12||b.members.some(x=>!string(x,40)||!x.trim()))fail('Add a family name and up to 12 names.');return json(store.setting('family',{...store.setting('family'),name:b.name.trim(),members:[...new Set(b.members.map(x=>x.trim()))]}));}}
+        if(kind==='calendar'){
+          if(req.method==='GET')return json(await feed(week,addDays(week,6),url.searchParams.has('refresh')));
+          if(req.method==='DELETE'){store.setting('calendar',{});cache=null;return json({ok:true});}
+          if(req.method==='PUT'){const b=await body(req);if(!string(b.url,2048)||!b.url)fail('Paste a private iCal URL.');await readFeed(b.url,week,addDays(week,6));store.setting('calendar',{url:b.url});cache=null;return json({connected:true});}
+        }
+        if(kind==='sample' && req.method==='DELETE'){if(store.setting('family').sample){store.db.exec('DELETE FROM records');store.setting('family',{...store.setting('family'),sample:false});}return json({ok:true});}
+        if(kinds.includes(kind)){
+          if(req.method==='GET')return id ? (store.get(kind,id)?json(store.get(kind,id)):json({error:'Not found'},404)) : json(store.all(kind));
+          if(req.method==='POST' && !id){const item=validate(kind,await body(req));if(kind==='meals' && store.all(kind).some(x=>x.date===item.date && x.slot===item.slot))fail('A meal already exists in this slot. Edit it instead.',409);return json(store.put(kind,item),201);}
+          if(req.method==='PATCH' && id){const old=store.get(kind,id);if(!old)fail('Not found.',404);const item=validate(kind,{...old,...await body(req)});if(kind==='meals' && store.all(kind).some(x=>x.id!==id && x.date===item.date && x.slot===item.slot))fail('A meal already exists in this slot.',409);return json(store.put(kind,{...item,id}));}
+          if(req.method==='DELETE' && id){if(!store.remove(kind,id))fail('Not found.',404);return json({ok:true});}
+        }
+        return json({error:'Not found.'},404);
+      }
+      if(!['GET','HEAD'].includes(req.method))return json({error:'Method not allowed.'},405);
+      const base=resolve('dist'); let target=resolve(base,'.'+decodeURIComponent(path));
+      if(!target.startsWith(base+'/'))target=resolve(base,'index.html');
+      if(!existsSync(target) || !extname(target))target=resolve(base,'index.html');
+      const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+      res.writeHead(200,{'Content-Type':mime[extname(target)]||'application/octet-stream'});res.end(req.method==='HEAD'?undefined:readFileSync(target));
+    }catch(e){json({error:e.status?e.message:'Unable to complete this request. Check the supplied data or try again.'},e.status || 500);}
+  });
+  return {server,store};
+}
+if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){const {server}=createApp();server.listen(Number(process.env.PORT || 3001),process.env.HOST || '0.0.0.0',()=>console.log(`My Family is ready at http://localhost:${process.env.PORT || 3001}`));}

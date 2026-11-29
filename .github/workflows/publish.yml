@@ -1,0 +1,105 @@
+name: Publish container
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing stable version tag, for example v0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-container
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish checked release
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      checks: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release source and wait for checks
+        id: release
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check-release.py
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --audit-level=high
+      - run: python3 scripts/check-unraid.py
+      - name: Build the release candidate
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          SOURCE_SHA: ${{ steps.release.outputs.sha }}
+        run: |
+          docker build --pull --platform linux/amd64 \
+            --build-arg "VERSION=$VERSION" \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --tag my-family:release .
+      - name: Test the exact release candidate
+        run: bash scripts/check-container.sh my-family:release
+      - name: Sign into GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish version and stable tags
+        env:
+          IMAGE: ${{ steps.release.outputs.image }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          if docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            echo 'This version already exists. Publish a new version instead of replacing it.' >&2
+            exit 1
+          fi
+          docker tag my-family:release "$IMAGE:$VERSION"
+          docker push "$IMAGE:$VERSION"
+          docker tag my-family:release "$IMAGE:latest"
+          docker push "$IMAGE:latest"
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE:$VERSION")
+          {
+            echo '## Published My Family'
+            echo "Version: $VERSION"
+            echo "Image: $IMAGE:$VERSION"
+            echo "Updates: $IMAGE:latest"
+            echo "Digest: $digest"
+          } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "My Family $VERSION"
+            echo ''
+            echo "Docker image: \`$IMAGE:$VERSION\`"
+            echo "Stable updates: \`$IMAGE:latest\`"
+            echo "Exact image: \`$digest\`"
+            echo ''
+            echo 'Install using deploy/my-family.xml. See docs/RELEASING.md for update and rollback instructions.'
+            echo 'Early first-draft release for trusted home/Tailscale networks.'
+          } > /tmp/release-notes.md
+      - name: Create GitHub release with install files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            deploy/my-family.xml compose.yaml \
+            --verify-tag --title "My Family $RELEASE_TAG" \
+            --notes-file /tmp/release-notes.md --generate-notes

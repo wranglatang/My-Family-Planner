@@ -1,0 +1,21 @@
+services:
+  my-family:
+    image: ghcr.io/wranglatang/my-family-planner:${MY_FAMILY_VERSION:-latest}
+    container_name: my-family
+    ports:
+      - "3080:3001"
+    volumes:
+      - family-data:/data
+    environment:
+      TZ: Europe/London
+      SEED_DEMO: "false"
+      # Optional shared token, required by both browser and API when set.
+      # API_TOKEN: "replace-with-a-long-random-value"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  family-data:
