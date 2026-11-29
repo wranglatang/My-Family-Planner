@@ -61,3 +61,4 @@ input::-webkit-date-and-time-value{text-align:left;min-width:0}input::-webkit-da
 .modal-fields{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding:12px;padding:2px}.modal form fieldset{overflow:visible;flex:none}.modal-actions{position:relative;z-index:1;background:#fdfbf5}.modal label{line-height:1.5}
 
 .topbar{padding-top:env(safe-area-inset-top);height:calc(82px + env(safe-area-inset-top))}@media(max-width:1180px) and (min-width:761px){.topbar{height:calc(70px + env(safe-area-inset-top))}}@media(max-width:760px){.topbar{height:calc(66px + env(safe-area-inset-top))}}
+.week-picker>.icon-button:disabled{cursor:default;opacity:.35}

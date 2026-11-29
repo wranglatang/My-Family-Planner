@@ -48,3 +48,13 @@ test('the server does not seed examples when SEED_DEMO is absent',async()=>{
  assert.deepEqual(state.meals,[]);
  assert.deepEqual(state.notes,[]);
 });
+test('a Sunday meal range loads the coming six days and excludes the previous week',async t=>{
+ const {request}=await setup(t);
+ for(const [date,title] of [['2026-11-23','Old Monday'],['2026-11-28','Yesterday'],['2026-11-29','Today'],['2026-11-30','Coming Monday'],['2026-12-05','Coming Saturday'],['2026-12-06','Next block']]){
+  assert.equal((await request('meals','POST',{date,title,slot:'dinner'})).status,201);
+ }
+ const board=await request('board?week=2026-11-29');
+ assert.deepEqual(board.data.meals.map(meal=>meal.title),['Today','Coming Monday','Coming Saturday']);
+ // Historical plans remain stored; only their visibility changes.
+ assert.equal((await request('meals')).data.length,6);
+});
