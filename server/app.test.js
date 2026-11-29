@@ -67,3 +67,21 @@ test('calendar ranges return the coming week and can retrieve historical plans',
  assert.deepEqual((await request('board?week=2026-11-22')).data.events.map(event=>event.title),['Last Monday','Yesterday']);
  assert.equal((await request('events')).data.length,5);
 });
+test('chores can be created without a deadline, completed, and optionally scheduled',async t=>{
+ const {request}=await setup(t);
+ const created=await request('chores','POST',{title:'Water the plants',member:'Anyone',done:false});
+ assert.equal(created.status,201);
+ assert.equal(created.data.date,null);
+ const id=created.data.id;
+ assert.equal((await request('chores/'+id,'PATCH',{done:true})).data.date,null);
+ assert.equal((await request('chores/'+id,'PATCH',{done:false})).data.done,false);
+ assert.equal((await request('chores/'+id,'PATCH',{date:'2026-12-05'})).data.date,'2026-12-05');
+ assert.equal((await request('chores/'+id,'PATCH',{title:'Water all the plants'})).data.date,'2026-12-05');
+ assert.equal((await request('chores/'+id,'PATCH',{date:null})).data.date,null);
+ assert.equal((await request('chores/'+id,'PATCH',{date:'2026-02-30'})).status,400);
+ assert.equal((await request('chores/'+id,'PATCH',{date:false})).status,400);
+ assert.equal((await request('chores/'+id,'GET')).data.title,'Water all the plants');
+ const blank=await request('chores','POST',{title:'Tidy up',done:false,date:''});
+ assert.equal(blank.status,201);
+ assert.equal(blank.data.date,null);
+});

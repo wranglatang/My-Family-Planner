@@ -14,7 +14,11 @@ function validate(kind,b) {
   if(!b || typeof b!=='object' || Array.isArray(b))fail('Expected an object.');
   if(!string(b.title,160) || !b.title.trim())fail('Please add a title (up to 160 characters).');
   const out={title:b.title.trim()};
-  if(kind!=='notes') {if(!validDate(b.date))fail('Choose a valid date.'); out.date=b.date;}
+  if(['meals','events'].includes(kind)) {if(!validDate(b.date))fail('Choose a valid date.'); out.date=b.date;}
+  if(kind==='chores'){
+    if(b.date===undefined || b.date===null || b.date==='') out.date=null;
+    else {if(!validDate(b.date))fail('Choose a valid due date or leave it empty.');out.date=b.date;}
+  }
   if(kind==='meals'){if(!['breakfast','lunch','dinner'].includes(b.slot))fail('Choose breakfast, lunch, or dinner.');out.slot=b.slot;}
   if(kind==='chores'){if(typeof b.done!=='boolean')fail('done must be true or false.');out.done=b.done;}
   if(['chores','events'].includes(kind)){if(!string(b.member || '',80))fail('Invalid person.');out.member=b.member || 'Anyone';}

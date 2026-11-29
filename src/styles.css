@@ -62,3 +62,5 @@ input::-webkit-date-and-time-value{text-align:left;min-width:0}input::-webkit-da
 
 .topbar{padding-top:env(safe-area-inset-top);height:calc(82px + env(safe-area-inset-top))}@media(max-width:1180px) and (min-width:761px){.topbar{height:calc(70px + env(safe-area-inset-top))}}@media(max-width:760px){.topbar{height:calc(66px + env(safe-area-inset-top))}}
 .week-picker>.icon-button:disabled{cursor:default;opacity:.35}
+
+.chores-toolbar{justify-content:flex-end}.chores-toolbar .family-filter{display:flex}.chores-toolbar .filter-label{display:inline}.add-due-date{min-height:44px;margin:-4px 0 12px;font-size:.8rem;gap:8px}.optional-due-date{margin-bottom:16px}.optional-due-date label{margin-bottom:4px}.optional-due-date .text-button{min-height:40px;font-size:.75rem;gap:6px}

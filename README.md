@@ -17,7 +17,7 @@ Built for Unraid and trusted home/Tailscale networks. The responsive layout supp
 
 - **Meal planner:** breakfast, lunch and dinner for today and the next six days. Past days stay out of the menu; move forward in seven-day blocks and tap **Today** to return.
 - **Family calendar:** opens with today and the next six days. Browse earlier or later seven-day blocks and tap **Today** to return to the week ahead. Add your own plans or connect one private iCal/ICS feed, including Google Calendar. Imported plans are read-only.
-- **Chores and jobs:** assign a person and due date, tick things off, and reopen them when needed. The list spans all dates.
+- **Chores and jobs:** add a job, choose who it is for, tick it off, and reopen it when needed. Due dates are optional and hidden from the default form; use **Add a due date** only when needed. The list spans all dates.
 - **Little notes:** reminders, good ideas and messages on sticky notes in four paper colours.
 - **Your family:** change the household name and family members in settings.
 - **Home integrations:** read and update meals, local plans, chores and notes through the JSON API.
@@ -160,7 +160,7 @@ All responses use JSON. There is no browser CORS allowance for other sites. Serv
 | `/api/board?week=2026-11-23` | GET | Family, seven days of meals/local + imported events, all chores, notes, calendar status, appVersion |
 | `/api/meals` | GET, POST | `{title, date, slot}`; slot is `breakfast`, `lunch`, or `dinner` |
 | `/api/events` | GET, POST | Local plans: `{title, date, time?, member?, detail?, color?}` |
-| `/api/chores` | GET, POST | `{title, date, member?, done}` |
+| `/api/chores` | GET, POST | `{title, member?, done, date?}`; omitted, empty or `null` date means no due date |
 | `/api/notes` | GET, POST | `{title, text?, color?}` |
 | `/api/{resource}/{id}` | GET, PATCH, DELETE | Read, partially update, or remove a local record |
 | `/api/family` | GET, PUT | `{name, members: ["Alex", "Jamie"]}` |
