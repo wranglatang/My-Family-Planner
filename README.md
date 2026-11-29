@@ -1,92 +1,136 @@
-# My Family
+<p align="center">
+  <img src="public/icons/my-family-512-v1.png" alt="My Family Planner icon: a house with a corkboard and notes" width="112" height="112">
+</p>
+
+<h1 align="center">My Family Planner</h1>
+<p align="center">A little more together.</p>
 
 [![Checks](https://github.com/wranglatang/My-Family-Planner/actions/workflows/checks.yml/badge.svg)](https://github.com/wranglatang/My-Family-Planner/actions/workflows/checks.yml) [![Publish](https://github.com/wranglatang/My-Family-Planner/actions/workflows/publish.yml/badge.svg)](https://github.com/wranglatang/My-Family-Planner/actions/workflows/publish.yml)
 
-[Releases](https://github.com/wranglatang/My-Family-Planner/releases) · [Publishing and updates](docs/RELEASING.md) · [Unraid / CA template](deploy/README.md)
+A shared family hub for the plans, the plates, and the little things in between. Weekly meals, calendar plans, chores and sticky notes live on a warm corkboard, with everything saved on your own server.
 
-A shared family hub with a corkboard, pinned paper, and handwritten notes. Built for a trusted home/Tailscale network, with a responsive interface for laptops, iPhone 15 Pro, and narrow or unfolded phone screens.
+Built for Unraid and trusted home/Tailscale networks. The responsive layout supports laptops, iPhone 15 Pro, and narrow or unfolded phone screens. A JSON API lets home displays and phone shortcuts read the same information.
 
-## First draft
+[Releases](https://github.com/wranglatang/My-Family-Planner/releases) · [Unraid template](deploy/my-family.xml) · [Publishing and updates](docs/RELEASING.md) · [Report a problem](https://github.com/wranglatang/My-Family-Planner/issues)
 
-- **Our board:** the week’s meals, a daily calendar summary, chores, and a pinned note.
-- **Meals:** breakfast, lunch, and dinner for every day; empty slots are fine. Navigate weeks and edit any meal.
-- **Calendar:** add local plans or connect one private iCal/ICS feed, including Google Calendar’s secret iCal URL. Feed events are read-only; edit them in the source calendar. Supports recurring events, exclusions, and overrides. Feed links remain on the server.
-- **Chores:** shared jobs with a person and due date; mark complete or reopen. The chore list spans all dates, independently of the selected meal/calendar week.
-- **Notes:** editable sticky notes in four paper colours.
-- **Family settings:** change household and member names, connect a calendar, and clear the example board.
-- **API:** read/write JSON endpoints for widgets, shortcuts, and home displays.
+## What’s on the board?
 
-The initial household names and plans are examples. In Family settings, set your own names and clear the example content before adding real plans. The clear action deletes all current board records while the example flag is set, including changes made to the examples. Calendar connection and family settings remain.
+- **Meal planner:** breakfast, lunch and dinner for every day of the week. Fill only the meals you need and move between weeks.
+- **Family calendar:** add your own plans or connect one private iCal/ICS feed, including Google Calendar. Imported plans are read-only.
+- **Chores and jobs:** assign a person and due date, tick things off, and reopen them when needed. The list spans all dates.
+- **Little notes:** reminders, good ideas and messages on sticky notes in four paper colours.
+- **Your family:** change the household name and family members in settings.
+- **Home integrations:** read and update meals, local plans, chores and notes through the JSON API.
 
-## Run locally
+![The My Family corkboard showing meals, calendar plans, chores and a sticky note](docs/images/family-board.jpg)
 
-Requires Node.js 24 or later.
+*Example content shown. This is an early first-draft application; current limitations are listed below.*
 
-```sh
-npm ci
-npm run dev
-```
+## Install on Unraid
 
-Open http://127.0.0.1:5173. The API runs on port 3001. Data is saved to `data/family.db`, which is excluded from Git. Fonts are bundled locally; the app does not depend on Google Fonts being available.
+My Family Planner was submitted to Community Applications and **auto-approved on 29 November 2026**. It becomes searchable after a CA catalogue build includes it. You can install the public Docker image immediately, even if CA search has not caught up.
 
-```sh
-npm test
-npm run build
-npm start
-```
+### Community Applications
 
-The production server serves the app and API together on port 3001. No external database is needed.
+In Unraid’s **Apps** tab, search for **my-family** and install the entry using `ghcr.io/wranglatang/my-family-planner:latest`. Review the web port, appdata folder and time zone before applying. The [supplied template](deploy/my-family.xml) includes the app icon and all installation fields.
 
-## Docker / Unraid
+### Install directly
 
-```sh
-docker compose up -d
-```
-
-Compose pulls the published image from `ghcr.io/wranglatang/my-family-planner:latest`. To build locally instead, run `docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
-
-Open `http://YOUR-SERVER:3080` on your LAN or Tailscale network. Compose keeps SQLite in a persistent Docker volume, `family-data`. Rebuilding the image does not reset your board. This repository does not configure public hosting, reverse proxies, HTTPS, or Tailscale itself.
-
-For Unraid, use the [supplied template](deploy/my-family.xml) or create a container using these values:
+In **Docker → Add Container**, configure:
 
 | Setting | Value |
 | --- | --- |
+| Name | `my-family` |
 | Repository | `ghcr.io/wranglatang/my-family-planner:latest` |
-| Network type | Bridge |
-| Container port | `3001` / TCP |
-| Host port | `3080` (or another unused port) |
-| Container data path | `/data` |
-| Host data path | `/mnt/user/appdata/my-family` |
-| `TZ` | `Europe/London` |
-| Web UI | `http://[IP]:[PORT:3001]` |
+| Network type | `bridge` |
+| Host port → container port | `3080` → `3001` / TCP |
+| Host path → container path | `/mnt/user/appdata/my-family` → `/data` / read-write |
+| Extra Parameters | `--user=99:100 --security-opt=no-new-privileges:true --cap-drop=ALL` |
+| Environment: `TZ` | `Europe/London` |
+| Environment: `SEED_DEMO` | `false` for an empty board |
+| Environment: `API_TOKEN` | Optional shared household access token |
+| Template WebUI value | `http://[IP]:[PORT:3001]/` |
 
-The Docker image defaults to UID/GID `1000:1000`. The supplied Unraid template overrides this to `99:100`, matching Unraid appdata ownership. A bind-mounted appdata directory must be writable by the selected user. Create and assign that specific directory before starting:
+The web interface is available at `http://YOUR-UNRAID-IP:3080`. Through Tailscale, use the server’s Tailscale IP or hostname with the same port. Tailscale itself runs separately from this container.
+
+The Unraid template uses UID/GID `99:100` (`nobody:users`). The appdata directory must be writable by that account. If you need to prepare a new directory from the Unraid terminal:
 
 ```sh
 mkdir -p /mnt/user/appdata/my-family
 chown 99:100 /mnt/user/appdata/my-family
 ```
 
-For a manually configured Unraid container, set Extra Parameters to `--user=99:100`, or assign the appdata directory to `1000:1000` if keeping the image default. Back up the `/data` directory with the container stopped so the SQLite database and journal are consistent.
+These commands change only the named directory, not existing files inside it. When moving an existing database, preserve all files and ensure they are writable by the selected container user. The Docker image defaults to `1000:1000` unless you supply the Unraid user override.
 
-### Environment
+See [Unraid deployment details](deploy/README.md) for the raw template URL, appdata guidance and CA status.
+
+## Install with Docker Compose
+
+Download or clone this repository, then run:
+
+```sh
+docker compose up -d
+```
+
+Compose pulls the public image and keeps the database in its persistent `family-data` volume. Open `http://YOUR-SERVER:3080` on your LAN or Tailscale network. Compose keeps the image’s default user, `1000:1000`; the named volume is prepared with the correct ownership.
+
+To build your local source instead:
+
+```sh
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
+```
+
+No external database, public hosting, reverse proxy or cloud account is required. Calendar feeds need outbound access to the calendar provider.
+
+## First launch
+
+1. Open **Family settings** and set the household name and family members. Default names are examples.
+2. Add meals, calendar plans, chores and notes as needed.
+3. Optionally connect a private calendar feed in settings.
+
+The CA template and Compose file start with an empty board. To try the sample board, set `SEED_DEMO=true` before the first launch. It only seeds a new database; it does not modify an existing one. Local development also starts with sample content by default.
+
+If you used the example board, **Clear example content** deletes all current meals, local plans, chores and notes, including any you have added while the example flag is set. Family settings and a connected calendar are retained. Clear examples before entering real plans.
+
+## Updates and backups
+
+The `latest` image follows successful releases. On Unraid, use the Docker **Check for Updates** and **Update** controls. A new publication does not force an update or enable automatic updates on your server.
+
+With Compose:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Keep the `/data` mapping or Compose volume unchanged. Before an update, stop the container and back up the complete data directory, including the SQLite database and journal files. Database backups also contain any private calendar feed link.
+
+Numbered images such as `ghcr.io/wranglatang/my-family-planner:0.1.1` let you pin a release. With Compose, set `MY_FAMILY_VERSION=0.1.1` in a local `.env` file. The app footer and `/api/health` show the installed version. See [release and rollback instructions](docs/RELEASING.md) before downgrading, particularly after a future database migration.
+
+## Household access
+
+By default the app trusts access to your home/Tailscale network. There are no individual accounts. Anyone who can reach the app can view and edit the shared board.
+
+If `API_TOKEN` is set, the browser asks for that shared token and keeps it only for the browser session. API clients send `Authorization: Bearer YOUR_TOKEN`. The health endpoint remains public. Keep the container on your trusted network and protect saved container templates and database backups.
+
+## Calendar connection
+
+In Google Calendar on the web, open **Settings → Settings for my calendars → your calendar → Integrate calendar → Secret address in iCal format**. Paste the link into **Family settings → Bring your calendar**. Other providers’ HTTP(S) ICS links work too; the API also accepts `webcal:` links and fetches them over HTTPS.
+
+The server fetches the feed, keeps its private URL out of browser responses, and caches a requested week for five minutes. The open board refreshes every minute; **Refresh** in calendar settings bypasses the cache. Imported events use the server’s `TZ` time zone. Edit imported plans in their source calendar.
+
+This is one-way import, not Google OAuth or two-way editing. Calendar errors appear in the calendar and settings views. Feeds are limited to 2 MB with a 12-second timeout. Recurring events, exclusions and overrides are supported, with the date-range limitations listed below.
+
+## Configuration
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `3001` | Server port inside the container |
 | `HOST` | `0.0.0.0` | Server bind address |
 | `DATA_DIR` | `/data` in Docker, `./data` locally | Database directory |
-| `TZ` | `Europe/London` in Docker | Calendar display and sample-data time zone |
-| `SEED_DEMO` | `true` | Set to `false` for a blank first launch; does not alter an existing database |
-| `API_TOKEN` | unset | Optional shared household token for all app-data API requests |
-
-By default the app trusts access to your home/Tailscale network. There are no individual accounts. If `API_TOKEN` is set, the browser asks for it and keeps it only for that browser session; API clients send `Authorization: Bearer YOUR_TOKEN`. The health endpoint remains public. Keep the container on your trusted network.
-
-## Calendar connection
-
-In Google Calendar (web), open **Settings → Settings for my calendars → your calendar → Integrate calendar → Secret address in iCal format**. Paste that link in **Family settings → Bring your calendar**. Other providers’ HTTP(S) ICS links work too; `webcal:` links are accepted by the API as HTTPS links.
-
-The app fetches the feed from your server, caches a requested week for five minutes, and refreshes the open board every minute. Refresh in settings bypasses the cache. This is one-way import, not Google OAuth or two-way editing. Calendar errors are shown in the calendar/settings views. Multi-day events currently appear on their start date; recurring occurrence start dates are expanded for the selected week. Recurrence exceptions moved from outside the requested week into it may not appear in this draft. Feeds are limited to 2 MB with a 12-second timeout. Private calendar URLs are sensitive: keep database backups private.
+| `TZ` | `Europe/London` in Docker | Imported calendar and sample-data time zone |
+| `SEED_DEMO` | Image/local: `true`; CA/Compose: `false` | Seed example content only on first launch |
+| `API_TOKEN` | Unset | Optional shared household token for all app-data API requests |
 
 ## JSON API
 
@@ -94,7 +138,7 @@ All responses use JSON. There is no browser CORS allowance for other sites. Serv
 
 | Endpoint | Methods | Response / fields |
 | --- | --- | --- |
-| `/api/health` | GET | `{ "ok": true, "version": "0.1.0" }` |
+| `/api/health` | GET | `{ "ok": true, "version": "0.1.1" }` |
 | `/api/board?week=2026-11-23` | GET | Family, seven days of meals/local + imported events, all chores, notes, calendar status, appVersion |
 | `/api/meals` | GET, POST | `{title, date, slot}`; slot is `breakfast`, `lunch`, or `dinner` |
 | `/api/events` | GET, POST | Local plans: `{title, date, time?, member?, detail?, color?}` |
@@ -123,4 +167,56 @@ curl -X PATCH http://YOUR-SERVER:3080/api/chores/CHORE_ID \
   -d '{"done":true}'
 ```
 
-This first draft has no photo connection, reminders/push notifications, repeated chore scheduling, recipe database, offline sync, or per-person login. The release workflow tests Docker startup, token authentication, and persistence before publication. Back up appdata before applying updates. The public CA listing requires a separate submission and review; see [Unraid / CA setup](deploy/README.md).
+## Run and develop locally
+
+Requires Node.js 24 or later.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [the local preview](http://127.0.0.1:5173). The API runs on port 3001. Data is saved to `data/family.db`, excluded from Git. Fonts and icons are bundled locally.
+
+```sh
+npm test
+npm run build
+npm start
+```
+
+The production server serves the app and API together on port 3001. GitHub Actions also tests container startup, access tokens, saved data across container recreation, and Unraid-style appdata permissions.
+
+### Publish a release
+
+From a clean, current `main` branch after merging your changes:
+
+```sh
+npm run release -- patch
+```
+
+Use `minor` for a new feature release or `major` for breaking changes. The release workflow waits for checks, publishes numbered and `latest` images, and creates a GitHub release. See [the complete release process](docs/RELEASING.md).
+
+### App icon
+
+The icon is a house-shaped corkboard with a checklist and a heart note. The editable [SVG source](public/icons/my-family-v1.svg) and generated [512px PNG](public/icons/my-family-512-v1.png) are included. CA and Unraid use the PNG; the app also supplies a simplified SVG favicon, 192px launcher icon, and 180px Apple touch icon for phone home screens.
+
+After editing the SVG, regenerate the PNGs with:
+
+```sh
+npm run icons
+```
+
+If replacing published artwork, use a new filename and update the template/profile/manifest links to avoid stale icon caches. The home-screen manifest does not provide offline support.
+
+## Current limitations
+
+- Early first-draft application with one shared household and no per-person permissions.
+- One connected calendar feed, imported read-only. Multi-day events appear on their start date. Recurrence exceptions moved from outside the requested week into it may not appear.
+- No photo connection, notifications, repeated chore scheduling, recipe database or offline sync.
+- CA catalogue refreshes and phone/Unraid icon caches can take time to reflect updated listing artwork.
+
+## Support and license
+
+[Open an issue](https://github.com/wranglatang/My-Family-Planner/issues) with the installed version, device/browser, and steps to reproduce the problem. Do not attach access tokens, private calendar links or a family database.
+
+Released under the [MIT license](LICENSE). Bundled fonts retain their [upstream licenses](public/font-licenses.txt).

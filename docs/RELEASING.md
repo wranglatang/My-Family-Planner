@@ -42,16 +42,18 @@ git push --atomic origin main --follow-tags
 
 Do not move or reuse a published version tag. The workflow refuses to intentionally overwrite a numbered image or promote an older tag over a newer release. `latest` advances only after the candidate's container tests pass. Preserve old images for rollback.
 
-## First release
+## Initial release and CA setup
 
-The initial version is `0.1.0`. After checks on the initial `main` commit pass:
+Version `0.1.0` was published successfully, the image is public, and CA auto-approved the repository on 29 November 2026. These one-time setup steps are recorded below for reference; do not recreate the initial tag or submit the repository again.
+
+The initial tag was created after checks on `main` passed:
 
 ```sh
 git tag -a v0.1.0 -m 'My Family 0.1.0'
 git push origin v0.1.0
 ```
 
-GitHub initially creates GHCR packages as private, even when the source repository is public. After the first successful push, open the [package settings](https://github.com/users/wranglatang/packages/container/my-family-planner/settings) and select **Public**. Confirm the image can be downloaded without logging in before submitting it to CA.
+GitHub initially creates GHCR packages as private, even when the source repository is public. For a new fork or image namespace, after its first successful push, open the [package settings](https://github.com/users/wranglatang/packages/container/my-family-planner/settings) and select **Public**. Confirm the image can be downloaded without logging in before submitting it to CA.
 
 ## Recovery
 

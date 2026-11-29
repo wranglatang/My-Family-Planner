@@ -35,7 +35,7 @@ function App(){
  const family=board?.family||{name:'Our family',members:[]};
  const changeView=id=>{setView(id);setMobile(false);};
  return <div className="app-shell">
-  <aside inert={modal?true:undefined} className={'sidebar '+(mobile?'is-open':'')}><a className="brand" href="#" onClick={e=>{e.preventDefault();changeView('board');}}><span className="brand-mark"><House size={24} strokeWidth={1.7}/></span><span>my family<span className="brand-tag">a little more together</span></span></a>
+  <aside inert={modal?true:undefined} className={'sidebar '+(mobile?'is-open':'')}><a className="brand" href="#" onClick={e=>{e.preventDefault();changeView('board');}}><span className="brand-mark"><img src="/icons/my-family-v1.svg" width="44" height="44" alt=""/></span><span>my family<span className="brand-tag">a little more together</span></span></a>
    <div className="nav-label">YOUR FAMILY SPACE</div><nav>{nav.map(([id,label,Icon])=><button key={id} className={'nav-item '+(view===id?'active':'')} onClick={()=>changeView(id)}><Icon size={20}/><span>{label}</span>{id==='chores'&&pending.length>0&&<span className="nav-count">{pending.length}</span>}</button>)}</nav>
    <div className="sidebar-note"><span className="small-tape"/><Heart size={22}/><p>Life’s busy.<br/>Let’s make room for<br/><em>the good stuff.</em></p><span className="doodle">♡</span></div>
    <button className={'nav-item settings-nav '+(view==='settings'?'active':'')} onClick={()=>changeView('settings')}><Settings size={20}/>Family settings</button><div className="sidebar-footer"><span className="connection-dot"/> Your own little corner</div>

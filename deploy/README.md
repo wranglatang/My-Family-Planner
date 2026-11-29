@@ -13,17 +13,17 @@ The appdata directory must be writable by 99:100. It contains family data and th
 
 The CA template disables example data for a fresh installation. Set Example content to true before the first launch if you want the sample board. An existing database is never reseeded.
 
-## Public CA listing
+## CA listing status
 
-1. Publish a successful versioned image using the GitHub Actions release workflow.
-2. Make the GHCR package public and verify an unauthenticated pull.
-3. Visit https://ca.unraid.net/submit and submit the public repository URL above.
-4. Run the portal's Validate and Scan steps. Review its results and complete the required maintainer/account details and submission review.
-5. Address moderator feedback. A published GitHub repository and container are not, by themselves, a CA listing.
+The repository was submitted to Unraid Community Applications and **auto-approved on 29 November 2026**. The portal scan found one valid Docker application, no template warnings, and a publicly pullable image. The listing becomes searchable after a Community Applications catalogue build includes it. There is no need to submit this repository again.
 
-The repository includes a root MIT license, nonempty `ca_profile.xml`, a v2 Docker XML template, support links, and an icon. GitHub Issues is the support destination; no Unraid forum thread has been invented. This is marked as an early first-draft application in the overview and release notes.
+Search for **my-family** in Unraid’s Apps tab. If the catalogue has not caught up, [install directly from the public image](../README.md#install-directly).
 
-CA submission requirements and review are controlled by Unraid. Use the [current submission help](https://ca.unraid.net/submit/help) and [XML format guidance](https://ca.unraid.net/submit/help/repository-xml). Passing the local validator does not replace the portal's scan or moderator approval.
+The template and repository profile use the [512px PNG icon](../public/icons/my-family-512-v1.png), generated from the editable [SVG](../public/icons/my-family-v1.svg). Versioned icon filenames avoid stale cached artwork when an icon is replaced. Existing container templates may retain their old icon URL until refreshed or edited.
+
+The repository includes a root MIT license, nonempty `ca_profile.xml`, a v2 Docker XML template, support links and app artwork. GitHub Issues is the support destination.
+
+For future template changes, follow the [current submission help](https://ca.unraid.net/submit/help) and [XML format guidance](https://ca.unraid.net/submit/help/repository-xml). A local XML check does not replace CA’s validation of repository changes.
 
 ## Updates
 

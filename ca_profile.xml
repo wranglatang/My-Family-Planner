@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CommunityApplications>
   <Profile>My Family is a self-hosted family planner maintained by wranglatang: weekly meals, calendar plans, chores and sticky notes, with an API for home displays. Early first-draft application for trusted home networks. Documentation, release notes and support are available through the project repository and GitHub Issues.</Profile>
-  <Icon>https://raw.githubusercontent.com/wranglatang/My-Family-Planner/main/public/favicon.svg</Icon>
+  <Icon>https://raw.githubusercontent.com/wranglatang/My-Family-Planner/main/public/icons/my-family-512-v1.png</Icon>
   <WebPage>https://github.com/wranglatang/My-Family-Planner</WebPage>
 </CommunityApplications>

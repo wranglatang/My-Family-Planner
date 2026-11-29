@@ -15,3 +15,5 @@
 .planner-hint{display:none}.planner-slot,.planner-corner{position:sticky;left:0;z-index:2;box-shadow:1px 0 0 #e9e6dc}
 @media(max-width:760px){.planner-hint{display:block;font-size:.75rem;color:#9a947f;margin:-5px 0 15px}.page-heading h1{overflow-wrap:anywhere}}
 .meal-day{white-space:nowrap}
+
+.brand-mark:has(img){background:none;transform:none;box-shadow:none;overflow:visible}.brand-mark img{display:block;width:44px;height:44px;border-radius:10px}

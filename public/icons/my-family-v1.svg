@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">My Family</title>
+  <desc id="desc">A cream house with a cork noticeboard, a yellow checklist and a sage note with a heart, on warm terracotta.</desc>
+  <defs>
+    <linearGradient id="tile" x1="64" y1="32" x2="448" y2="496" gradientUnits="userSpaceOnUse"><stop stop-color="#c77c54"/><stop offset="1" stop-color="#a44f35"/></linearGradient>
+    <linearGradient id="cork" x1="146" y1="230" x2="368" y2="402" gradientUnits="userSpaceOnUse"><stop stop-color="#cca678"/><stop offset="1" stop-color="#b68b5e"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="110" fill="url(#tile)"/>
+  <path d="M103 236 256 107 409 236" fill="none" stroke="#773b2c" stroke-opacity=".14" stroke-width="25" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 7)"/>
+  <path d="M103 230 256 101 409 230" fill="none" stroke="#fff6df" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M348 124v55" stroke="#fff6df" stroke-width="22" stroke-linecap="round"/>
+  <rect x="126" y="218" width="260" height="207" rx="24" fill="#773b2c" opacity=".16"/>
+  <rect x="126" y="211" width="260" height="207" rx="24" fill="#fff3d7"/>
+  <rect x="142" y="227" width="228" height="175" rx="11" fill="url(#cork)"/>
+  <g transform="rotate(-8 210 304)">
+    <rect x="163" y="254" width="98" height="112" rx="3" fill="#765337" opacity=".18"/>
+    <rect x="159" y="249" width="98" height="112" rx="3" fill="#f6e4a1"/>
+    <path d="m177 278 7 7 12-14" fill="none" stroke="#9a814e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M207 278h31m-61 27h61m-61 24h41" stroke="#b29b61" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    <path d="m185 242 48 2-2 17-48-2Z" fill="#eee5c6"/>
+  </g>
+  <g transform="rotate(9 300 325)">
+    <rect x="260" y="281" width="89" height="101" rx="3" fill="#765337" opacity=".2"/>
+    <rect x="256" y="276" width="89" height="101" rx="3" fill="#e2e8d2"/>
+    <path d="M301 350c-5-4-28-18-28-32 0-16 19-21 28-7 9-14 28-9 28 7 0 14-23 28-28 32Z" fill="#b56748"/>
+    <path d="m279 269 45 2-1 17-46-2Z" fill="#f0ead5"/>
+  </g>
+</svg>

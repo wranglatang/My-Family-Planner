@@ -60,7 +60,7 @@ export function createApp({dbPath=process.env.DATA_DIR ? resolve(process.env.DAT
       const base=resolve('dist'); let target=resolve(base,'.'+decodeURIComponent(path));
       if(!target.startsWith(base+'/'))target=resolve(base,'index.html');
       if(!existsSync(target) || !extname(target))target=resolve(base,'index.html');
-      const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+      const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
       res.writeHead(200,{'Content-Type':mime[extname(target)]||'application/octet-stream'});res.end(req.method==='HEAD'?undefined:readFileSync(target));
     }catch(e){json({error:e.status?e.message:'Unable to complete this request. Check the supplied data or try again.'},e.status || 500);}
   });
