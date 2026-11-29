@@ -41,7 +41,7 @@ function openDatabase(path) {
   }
 }
 
-export function openStore(path, seed = true) {
+export function openStore(path, seed = false) {
   const db = openDatabase(path);
   try {
     db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, data TEXT NOT NULL)');
@@ -56,7 +56,7 @@ export function openStore(path, seed = true) {
   const remove = (kind,id) => db.prepare('DELETE FROM records WHERE kind=? AND id=?').run(kind,id).changes;
   const setting = (key, value) => { if(value!==undefined) db.prepare('INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET data=excluded.data').run(key,JSON.stringify(value)); const r=db.prepare('SELECT data FROM settings WHERE key=?').get(key); return r ? JSON.parse(r.data) : null; };
   if(!setting('initialized')) {
-    setting('family', {name:'Our family',members:['Alex','Jamie','Charlie'],sample:seed});
+    setting('family', {name:'Our family',members:seed?['Alex','Jamie','Charlie']:[],sample:seed});
     if(seed) {
       const week=monday(dateKey()), today=dateKey();
       const meals=['Tomato & basil pasta','Chicken fajita night','Salmon & roasted veg','Homemade pizzas','Something from the freezer','Burgers & sweet potato fries','Sunday roast, all the trimmings'];

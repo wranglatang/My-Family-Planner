@@ -24,7 +24,7 @@ if [[ -n "${CHECK_USER:-}" ]]; then user_args=(--user "$CHECK_USER"); fi
 start() {
   docker run -d --name "$container" "${user_args[@]}" "${mount[@]}" \
     --cap-drop=ALL --security-opt=no-new-privileges:true \
-    -e API_TOKEN="$token" -e SEED_DEMO=false \
+    -e API_TOKEN="$token" \
     -p 127.0.0.1::3001 "$image" >/dev/null
   port=$(docker port "$container" 3001/tcp | head -n1 | awk -F: '{print $NF}')
   address="http://127.0.0.1:$port"

@@ -9,7 +9,7 @@
 
 A shared family hub for the plans, the plates, and the little things in between. Weekly meals, calendar plans, chores and sticky notes live on a warm corkboard, with everything saved on your own server.
 
-Built for Unraid and trusted home/Tailscale networks. The responsive layout supports laptops, iPhone 15 Pro, and narrow or unfolded phone screens. A JSON API lets home displays and phone shortcuts read the same information.
+Built for Unraid and trusted home/Tailscale networks. The responsive layout supports laptops, iPhone 15 Pro, and narrow or unfolded phone screens. On smaller planner panels, day cards keep all seven days available without sideways scrolling; larger panels show the full week table. A JSON API lets home displays and phone shortcuts read the same information.
 
 [Releases](https://github.com/wranglatang/My-Family-Planner/releases) · [Unraid template](deploy/my-family.xml) · [Publishing and updates](docs/RELEASING.md) · [Report a problem](https://github.com/wranglatang/My-Family-Planner/issues)
 
@@ -102,7 +102,7 @@ No external database, public hosting, reverse proxy or cloud account is required
 2. Add meals, calendar plans, chores and notes as needed.
 3. Optionally connect a private calendar feed in settings.
 
-The CA template and Compose file start with an empty board. To try the sample board, set `SEED_DEMO=true` before the first launch. It only seeds a new database; it does not modify an existing one. Local development also starts with sample content by default.
+New installations start with an empty board by default, including direct Docker and local development. To try the sample board, set `SEED_DEMO=true` before the first launch. It only seeds a new database; it does not modify an existing one. Turning it off later does not remove previously saved examples or real plans. Local development also starts empty unless you explicitly set `SEED_DEMO=true`.
 
 If you used the example board, **Clear example content** deletes all current meals, local plans, chores and notes, including any you have added while the example flag is set. Family settings and a connected calendar are retained. Clear examples before entering real plans.
 
@@ -143,7 +143,7 @@ This is one-way import, not Google OAuth or two-way editing. Calendar errors app
 | `HOST` | `0.0.0.0` | Server bind address |
 | `DATA_DIR` | `/data` in Docker, `./data` locally | Database directory |
 | `TZ` | `Europe/London` in Docker | Imported calendar and sample-data time zone |
-| `SEED_DEMO` | Image/local: `true`; CA/Compose: `false` | Seed example content only on first launch |
+| `SEED_DEMO` | `false` everywhere | Seed example content only on first launch |
 | `API_TOKEN` | Unset | Optional shared household token for all app-data API requests |
 
 ## JSON API

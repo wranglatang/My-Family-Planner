@@ -17,3 +17,47 @@
 .meal-day{white-space:nowrap}
 
 .brand-mark:has(img){background:none;transform:none;box-shadow:none;overflow:visible}.brand-mark img{display:block;width:44px;height:44px;border-radius:10px}
+
+/* Forms remain within the visual viewport during rotation and keyboard changes. */
+.modal-backdrop{inset:auto 0 auto 0;top:var(--dialog-top,0px);height:var(--dialog-height,100dvh);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:hidden;overscroll-behavior:contain}
+.modal{display:flex;flex-direction:column;min-height:0;max-height:100%;width:min(490px,100%);padding:20px;overflow:hidden}
+.modal-header{flex:none;margin-bottom:15px;gap:12px}.modal-header h2{min-width:0}.modal-header .icon-button{width:40px;height:40px}
+.modal form{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.modal form fieldset{flex:1 1 auto;min-height:0;min-inline-size:0;overflow-y:auto;overscroll-behavior:contain;padding:4px;scroll-padding:12px}
+.modal-actions{flex:none;flex-wrap:wrap;padding-top:14px;margin-top:8px;gap:8px}.modal-actions .primary-button,.modal-actions .secondary-button{min-height:44px}
+label,.form-columns>*{min-width:0}.form-columns{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.field-label{display:block;line-height:1.5}.optional{white-space:nowrap;font-size:.75rem}
+input,select,textarea{min-width:0;max-width:100%;min-inline-size:0}
+input[type=date],input[type=time]{display:block;width:100%;min-width:0;max-width:100%;min-inline-size:0;appearance:none;-webkit-appearance:none;min-height:46px}
+input::-webkit-date-and-time-value{text-align:left;min-width:0}input::-webkit-datetime-edit{min-width:0;padding:0}
+@media(max-width:380px){.modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.modal-actions .delete-button{grid-column:1/-1;justify-self:start}.modal-actions .action-spacer{display:none}.modal-actions>button{min-width:0}.form-columns{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:480px){.modal{padding:12px 16px}.modal-header{margin-bottom:6px}.modal-header h2{font-size:1.15rem}.modal-actions{margin-top:4px;padding-top:9px}}
+
+/* Fixed navigation can scroll independently on shorter and folded displays. */
+.sidebar{height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.sidebar .brand,.sidebar nav,.nav-label,.settings-nav,.sidebar-footer{flex-shrink:0}.sidebar-note{flex-shrink:0}
+.drawer-close{display:none}
+@media(max-height:780px){.sidebar-note{display:none}.brand{margin-bottom:28px}.settings-nav{margin-top:auto}}
+@media(max-height:480px){.sidebar{padding-top:12px;padding-bottom:12px}.brand{margin-bottom:18px}.sidebar-footer{display:none}.settings-nav{margin-top:12px}}
+@media(max-width:760px){.sidebar{width:min(280px,calc(100vw - 48px))}.drawer-close{display:flex;position:absolute;top:max(12px,env(safe-area-inset-top));right:8px;width:40px;height:40px}.sidebar .brand{margin-right:30px}.sidebar-note{display:none}}
+
+/* Switch by the actual planner width, including space used by the sidebar. */
+.planner{container-name:meal-planner;container-type:inline-size;min-width:0}
+.planner-table{width:100%;min-width:0;grid-template-columns:72px repeat(7,minmax(0,1fr))}
+.planner-day{padding:12px 4px}.planner-cell{min-width:0;min-height:120px;padding:8px 5px;overflow-wrap:anywhere}.planner-cell.filled span{padding:9px 7px}
+.planner-daily{display:none}.day-menu{min-width:0;border:1px solid #e4dfd0;border-radius:8px;overflow:hidden;background:#fffdf7}.day-menu.current{border-color:#b6bea1}
+.day-menu-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px;background:#f2efe4;border-bottom:1px solid #e4dfd0}
+.day-menu-heading h3{margin:0;display:flex;align-items:baseline;gap:8px;font:600 .95rem 'DM Sans',sans-serif}.day-menu-heading h3>span{font-size:.8rem;font-weight:400;color:#858a74}.day-menu-today{font-size:.7rem;color:#697850;background:#e4e9d9;padding:4px 7px;border-radius:5px}
+.day-meal{display:flex;flex-wrap:wrap;align-items:center;gap:9px;width:100%;padding:13px 14px;text-align:left;min-height:66px;border-bottom:1px dashed #e4dfd0}.day-meal:last-child{border-bottom:0}.day-meal:hover{background:#f7f1e5}
+.day-meal-label{display:flex;align-items:center;gap:7px;text-transform:capitalize;flex:0 0 100%;font-size:.75rem;color:#8a8c76}.day-meal-title{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.9rem;line-height:1.5;color:#a29b86}.day-meal.filled .day-meal-title{color:#696c55}.day-meal>svg{color:#a8a28f}
+@container meal-planner (max-width:720px){.planner-weekly{display:none}.planner-daily{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}}
+@container meal-planner (min-width:500px) and (max-width:720px){.planner-daily{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep safe-area edges and touch targets usable as device orientation changes. */
+.app-shell{min-height:100dvh}.topbar{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+@media(max-width:760px){.workspace{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom)}.week-picker .icon-button{width:36px;height:40px}.this-week{min-height:40px}.mobile-menu{width:40px;height:40px}.color-choice{width:32px;height:32px}.topbar-left{min-width:0}.family-label{min-width:0;overflow-wrap:anywhere}.today-label{white-space:nowrap}}
+@media(max-width:360px){.topbar-right{display:none}.week-picker{gap:4px}.week-picker>span{font-size:.7rem}.this-week{padding:6px}.page-heading h1{font-size:1.6rem}}
+
+.modal-fields{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding:12px;padding:2px}.modal form fieldset{overflow:visible;flex:none}.modal-actions{position:relative;z-index:1;background:#fdfbf5}.modal label{line-height:1.5}
+
+.topbar{padding-top:env(safe-area-inset-top);height:calc(82px + env(safe-area-inset-top))}@media(max-width:1180px) and (min-width:761px){.topbar{height:calc(70px + env(safe-area-inset-top))}}@media(max-width:760px){.topbar{height:calc(66px + env(safe-area-inset-top))}}

@@ -14,7 +14,7 @@ LABEL org.opencontainers.image.source="https://github.com/wranglatang/My-Family-
       org.opencontainers.image.description="A shared family hub for meals, plans, chores and notes" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${VERSION}"
-ENV NODE_ENV=production PORT=3001 DATA_DIR=/data TZ=Europe/London
+ENV NODE_ENV=production PORT=3001 DATA_DIR=/data TZ=Europe/London SEED_DEMO=false
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev && mkdir -p /data && chown node:node /data

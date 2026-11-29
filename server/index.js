@@ -24,7 +24,7 @@ function validate(kind,b) {
   return out;
 }
 async function body(req){let content='';for await(const chunk of req){content+=chunk;if(content.length>20000)fail('Request too large.',413);}try{return JSON.parse(content || '{}');}catch{fail('Invalid JSON.');}}
-export function createApp({dbPath=process.env.DATA_DIR ? resolve(process.env.DATA_DIR,'family.db') : resolve('data/family.db'),seed=process.env.SEED_DEMO!=='false',token=process.env.API_TOKEN || ''}={}) {
+export function createApp({dbPath=process.env.DATA_DIR ? resolve(process.env.DATA_DIR,'family.db') : resolve('data/family.db'),seed=process.env.SEED_DEMO==='true',token=process.env.API_TOKEN || ''}={}) {
   const store=openStore(dbPath,seed); let cache=null;
   async function feed(from,to,refresh=false){const config=store.setting('calendar');if(!config?.url)return {events:[],connected:false};
     if(!refresh && cache && cache.from===from && cache.to===to && Date.now()-cache.at<300000)return cache.result;
