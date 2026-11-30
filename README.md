@@ -19,6 +19,7 @@ Built for Unraid and trusted home/Tailscale networks. The responsive layout supp
 - **Family calendar:** opens with today and the next six days. Browse earlier or later seven-day blocks and tap **Today** to return to the week ahead. Add your own plans or connect one private iCal/ICS feed, including Google Calendar. Imported plans are read-only.
 - **Chores and jobs:** add a job, choose who it is for, tick it off, and reopen it when needed. Due dates are optional and hidden from the default form; use **Add a due date** only when needed. The list spans all dates.
 - **Little notes:** reminders, good ideas and messages on sticky notes in four paper colours.
+- **System appearance:** light and dark themes follow each device’s system setting automatically, including the home screen app.
 - **Your family:** change the household name and family members in settings.
 - **Home integrations:** read and update meals, local plans, chores and notes through the JSON API.
 
