@@ -15,6 +15,8 @@ Built for Unraid and trusted home/Tailscale networks. The responsive layout supp
 
 ## What’s on the board?
 
+- **Our board:** individual pinned cards show the next four planned meals across all meal types, three upcoming plans, four open chores and three notes. Empty meal slots and completed jobs stay off the dashboard. Tap a card to open it, tick off a chore directly, or use the links to see everything.
+
 - **Meal planner:** breakfast, lunch and dinner for today and the next six days. Past days stay out of the menu; move forward in seven-day blocks and tap **Today** to return.
 - **Family calendar:** opens with today and the next six days. Browse earlier or later seven-day blocks and tap **Today** to return to the week ahead. Add your own plans or connect one private iCal/ICS feed, including Google Calendar. Imported plans are read-only.
 - **Chores and jobs:** add a job, choose who it is for, tick it off, and reopen it when needed. Due dates are optional and hidden from the default form; use **Add a due date** only when needed. The list spans all dates.
@@ -23,7 +25,7 @@ Built for Unraid and trusted home/Tailscale networks. The responsive layout supp
 - **Your family:** change the household name and family members in settings.
 - **Home integrations:** read and update meals, local plans, chores and notes through the JSON API.
 
-![The My Family corkboard showing meals, calendar plans, chores and a sticky note](docs/images/family-board.jpg)
+![The My Family pinboard with individual meals, plans, chores and notes](docs/images/family-board.jpg)
 
 *Example content shown. This is an early first-draft application; current limitations are listed below.*
 
