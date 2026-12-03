@@ -164,3 +164,51 @@ test('a frozen meal can be planned without consuming portions or replacing anoth
  assert.equal((await request('meals','POST',{...plan,date:'2026-12-05',slot:'breakfast'})).status,201);
  assert.equal((await request('freezer/'+batch.id)).data.portions,6);
 });
+test('three two-serving pies are used as whole items with consistent serving totals',async t=>{
+ const {request}=await setup(t);
+ const {data:pie,status}=await request('freezer','POST',{title:'Chicken pies',quantity:3,servingsPerItem:2,unit:'pie',eatBy:'2027-01-01'});
+ assert.equal(status,201);assert.equal(pie.portions,6);assert.equal(pie.quantity,3);
+ const used=await request('freezer/'+pie.id+'/adjust','POST',{deltaItems:-1});
+ assert.equal(used.data.quantity,2);assert.equal(used.data.portions,4);assert.equal(used.data.eatBy,'2027-01-01');
+ const restocked=await request('freezer/'+pie.id+'/adjust','POST',{deltaItems:1});
+ assert.equal(restocked.data.quantity,3);assert.equal(restocked.data.portions,6);
+ assert.equal((await request('freezer/'+pie.id+'/adjust','POST',{delta:-1})).status,400);
+ assert.equal((await request('freezer/'+pie.id+'/adjust','POST',{delta:-2})).data.quantity,2);
+ assert.equal((await request('freezer/'+pie.id,'PATCH',{notes:'Keep two pies'})).data.portions,4);
+ assert.equal((await request('freezer/'+pie.id,'PATCH',{quantity:1})).data.portions,2);
+ assert.equal((await request('freezer/'+pie.id,'PATCH',{servingsPerItem:3})).data.portions,3);
+ assert.equal((await request('freezer/'+pie.id,'PATCH',{portions:6})).data.quantity,2);
+ assert.equal((await request('freezer/'+pie.id,'PATCH',{portions:5})).status,400);
+ assert.equal((await request('freezer/'+pie.id+'/adjust','POST',{deltaItems:-3})).status,409);
+ assert.equal((await request('freezer/'+pie.id+'/adjust','POST',{deltaItems:-2})).data.portions,0);
+ assert.equal((await request('freezer/'+pie.id+'/adjust','POST',{deltaItems:1})).data.portions,3);
+});
+test('legacy serving counts retain their value until explicitly grouped into whole pies',async t=>{
+ const {request,store}=await setup(t);
+ const old=store.put('freezer',{title:'Existing pies',portions:6,frozenOn:'2026-12-03',eatBy:'2027-01-01',location:'Bottom drawer',notes:'Keep me'});
+ const read=(await request('freezer/'+old.id)).data;
+ assert.equal(read.quantity,6);assert.equal(read.servingsPerItem,1);assert.equal(read.unit,'portion');assert.equal(read.portions,6);
+ assert.equal(store.get('freezer',old.id).quantity,undefined);
+ assert.equal((await request('board')).data.freezer[0].quantity,6);
+ assert.equal((await request('freezer/'+old.id,'PATCH',{notes:'Still six'})).data.portions,6);
+ const grouped=await request('freezer/'+old.id,'PATCH',{quantity:3,servingsPerItem:2,unit:'pie'});
+ assert.equal(grouped.data.portions,6);assert.equal(grouped.data.quantity,3);assert.equal(grouped.data.location,'Bottom drawer');
+ assert.equal((await request('freezer/'+old.id+'/adjust','POST',{deltaItems:-1})).data.portions,4);
+});
+test('invalid item counts and partial-item changes cannot corrupt freezer stock',async t=>{
+ const {request}=await setup(t);
+ const batch={title:'Pies',quantity:3,servingsPerItem:2,unit:'pie'};
+ for(const change of [{quantity:-1},{quantity:1.5},{servingsPerItem:0},{servingsPerItem:1.5},{servingsPerItem:101},{unit:'unknown'},{quantity:10000},{portions:5}])assert.equal((await request('freezer','POST',{...batch,...change})).status,400);
+ const {data}=await request('freezer','POST',batch);
+ for(const change of [{deltaItems:0},{deltaItems:1.5},{deltaItems:'1'},{deltaItems:1,delta:1},null])assert.equal((await request('freezer/'+data.id+'/adjust','POST',change)).status,400);
+ assert.equal((await request('freezer/'+data.id,'PATCH',null)).status,400);
+ assert.equal((await request('freezer/'+data.id)).data.portions,6);
+});
+test('two devices cannot both take the final whole pie',async t=>{
+ const {request}=await setup(t);
+ const {data}=await request('freezer','POST',{title:'Last pie',quantity:1,servingsPerItem:2,unit:'pie'});
+ const results=await Promise.all([request('freezer/'+data.id+'/adjust','POST',{deltaItems:-1}),request('freezer/'+data.id+'/adjust','POST',{deltaItems:-1})]);
+ assert.deepEqual(results.map(result=>result.status).sort(),[200,409]);
+ const remaining=(await request('freezer/'+data.id)).data;
+ assert.equal(remaining.quantity,0);assert.equal(remaining.portions,0);
+});

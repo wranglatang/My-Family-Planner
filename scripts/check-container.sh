@@ -45,11 +45,21 @@ curl --silent --show-error --fail "$address/api/notes" \
   -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
   --data '{"title":"Survives an update","text":"Persistent family data","color":"sage"}' \
   | python3 -c 'import json,sys; assert json.load(sys.stdin)["id"]'
+batch_id=$(curl --silent --show-error --fail "$address/api/freezer" \
+  -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+  --data '{"title":"Whole pies","quantity":3,"servingsPerItem":2,"unit":"pie"}' \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["portions"]==6; print(d["id"])')
+curl --silent --show-error --fail "$address/api/freezer/$batch_id/adjust" \
+  -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+  --data '{"deltaItems":-1}' \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["quantity"]==2 and d["portions"]==4'
 docker stop "$container" >/dev/null
 docker rm "$container" >/dev/null
 start
 curl --silent --show-error --fail "$address/api/notes" -H "Authorization: Bearer $token" \
   | python3 -c 'import json,sys; notes=json.load(sys.stdin); assert len(notes)==1 and notes[0]["title"]=="Survives an update"'
+curl --silent --show-error --fail "$address/api/freezer" -H "Authorization: Bearer $token" \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin)[0]; assert d["unit"]=="pie" and d["quantity"]==2 and d["servingsPerItem"]==2 and d["portions"]==4'
 curl --silent --show-error --fail "$address/api/health" \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["ok"] and d["version"]'
 echo 'Container startup, authentication, and persistence checks passed.'

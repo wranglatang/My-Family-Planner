@@ -5,6 +5,7 @@ RUN npm ci
 COPY index.html vite.config.js ./
 COPY public ./public
 COPY src ./src
+COPY shared ./shared
 RUN npm run build
 
 FROM node:24-alpine
@@ -20,6 +21,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev && mkdir -p /data && chown node:node /data
 COPY LICENSE ./LICENSE
 COPY server ./server
+COPY shared ./shared
 COPY --from=build /app/dist ./dist
 USER node
 VOLUME /data

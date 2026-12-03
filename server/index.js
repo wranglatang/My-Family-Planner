@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
 import { openStore, dateKey, monday, addDays } from './store.js';
 import { readFeed } from './calendar.js';
+import {freezerBatch,freezerUnits} from '../shared/freezer.js';
 const APP_VERSION=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
 const kinds=['meals','chores','events','notes','freezer'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
@@ -15,8 +16,14 @@ function validate(kind,b) {
   if(!string(b.title,160) || !b.title.trim())fail('Please add a title (up to 160 characters).');
   const out={title:b.title.trim()};
   if(kind==='freezer'){
-    if(!Number.isInteger(b.portions)||b.portions<0||b.portions>10000)fail('Enter a whole number of portions from 0 to 10000.');
-    out.portions=b.portions;
+    const servings=b.servingsPerItem===undefined?1:b.servingsPerItem;
+    if(!Number.isInteger(servings)||servings<1||servings>100)fail('Enter 1 to 100 servings per item.');
+    const quantity=b.quantity===undefined?b.portions/servings:b.quantity;
+    if(!Number.isInteger(quantity)||quantity<0||quantity>10000||quantity*servings>10000)fail('Enter a whole number of items, with up to 10000 servings in the batch.');
+    if(b.portions!==undefined&&b.portions!==quantity*servings)fail('The serving count must match the number of whole items.');
+    const unit=b.unit===undefined?'portion':b.unit;
+    if(!Object.hasOwn(freezerUnits,unit)||typeof unit!=='string')fail('Choose a portion, pie, tub, bag, tray or container.');
+    Object.assign(out,{quantity,servingsPerItem:servings,unit,portions:quantity*servings});
     for(const field of ['frozenOn','eatBy']){
       if(b[field]===undefined||b[field]===null||b[field]==='')out[field]=null;
       else {if(!validDate(b[field]))fail(field==='eatBy'?'Choose a valid eat-by date or leave it empty.':'Choose a valid frozen-on date or leave it empty.');out[field]=b[field];}
@@ -53,7 +60,7 @@ export function createApp({dbPath=process.env.DATA_DIR ? resolve(process.env.DAT
         if(req.headers.origin && req.headers.origin!==`http://${req.headers.host}` && req.headers.origin!==`https://${req.headers.host}` && req.headers.origin!=='http://127.0.0.1:5173' && req.headers.origin!=='http://localhost:5173')fail('Origin not allowed.',403);
         const parts=path.split('/').filter(Boolean);const kind=parts[1], id=parts[2];
         const week=url.searchParams.get('week') || monday(dateKey());if(!validDate(week))fail('Invalid week date.');
-        if(kind==='board' && req.method==='GET'){const calendar=await feed(week,addDays(week,6));return json({family:store.setting('family'),week,meals:store.all('meals').filter(x=>x.date>=week && x.date<=addDays(week,6)),events:[...store.all('events').filter(x=>x.date>=week && x.date<=addDays(week,6)),...calendar.events].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),chores:store.all('chores'),notes:store.all('notes'),freezer:store.all('freezer'),calendar:{...calendar,events:undefined},apiVersion:1,appVersion:APP_VERSION});}
+        if(kind==='board' && req.method==='GET'){const calendar=await feed(week,addDays(week,6));return json({family:store.setting('family'),week,meals:store.all('meals').filter(x=>x.date>=week && x.date<=addDays(week,6)),events:[...store.all('events').filter(x=>x.date>=week && x.date<=addDays(week,6)),...calendar.events].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),chores:store.all('chores'),notes:store.all('notes'),freezer:store.all('freezer').map(freezerBatch),calendar:{...calendar,events:undefined},apiVersion:1,appVersion:APP_VERSION});}
         if(kind==='family'){if(req.method==='GET')return json(store.setting('family'));if(req.method==='PUT'){const b=await body(req);if(!string(b.name,60)||!b.name.trim()||!Array.isArray(b.members)||b.members.length>12||b.members.some(x=>!string(x,40)||!x.trim()))fail('Add a family name and up to 12 names.');return json(store.setting('family',{...store.setting('family'),name:b.name.trim(),members:[...new Set(b.members.map(x=>x.trim()))]}));}}
         if(kind==='calendar'){
           if(req.method==='GET')return json(await feed(week,addDays(week,6),url.searchParams.has('refresh')));
@@ -63,20 +70,26 @@ export function createApp({dbPath=process.env.DATA_DIR ? resolve(process.env.DAT
         if(kind==='sample' && req.method==='DELETE'){if(store.setting('family').sample){store.db.exec("DELETE FROM records WHERE kind IN ('meals','events','chores','notes')");store.setting('family',{...store.setting('family'),sample:false});}return json({ok:true});}
         if(kind==='freezer'&&id&&parts[3]==='adjust'&&parts.length===4&&req.method==='POST'){
           const b=await body(req);
-          if(!Number.isInteger(b.delta)||b.delta===0||Math.abs(b.delta)>10000)fail('Supply a non-zero whole-number portion change from -10000 to 10000.');
+          if(!b||typeof b!=='object'||Array.isArray(b))fail('Expected an object.');
+          const byItems=Object.hasOwn(b,'deltaItems');
+          if(byItems&&Object.hasOwn(b,'delta'))fail('Supply deltaItems or delta, not both.');
+          const delta=byItems?b.deltaItems:b.delta;
+          if(!Number.isInteger(delta)||delta===0||Math.abs(delta)>10000)fail('Supply a non-zero whole-number change from -10000 to 10000.');
           // Read after receiving the body, then update synchronously so two devices
           // using the last portion cannot overwrite each other or go below zero.
-          const old=store.get(kind,id);if(!old)fail('Not found.',404);
-          const portions=old.portions+b.delta;
-          if(portions<0)fail('There are not that many portions left. Refresh the inventory and try again.',409);
-          if(portions>10000)fail('A batch can hold up to 10000 portions.',409);
-          return json(store.put(kind,{...old,portions}));
+          const stored=store.get(kind,id);if(!stored)fail('Not found.',404);
+          const old=freezerBatch(stored),change=byItems?delta:delta/old.servingsPerItem;
+          if(!Number.isInteger(change))fail('This batch must be used in whole items. Use deltaItems to adjust pies or containers.');
+          const quantity=old.quantity+change,portions=quantity*old.servingsPerItem;
+          if(quantity<0)fail('There are not that many items left. Refresh the inventory and try again.',409);
+          if(portions>10000)fail('A batch can hold up to 10000 servings.',409);
+          return json(store.put(kind,{...old,quantity,portions}));
         }
         if(kinds.includes(kind)){
           if(parts.length>3)return json({error:'Not found.'},404);
-          if(req.method==='GET')return id ? (store.get(kind,id)?json(store.get(kind,id)):json({error:'Not found'},404)) : json(store.all(kind));
+          if(req.method==='GET'){const present=item=>kind==='freezer'?freezerBatch(item):item;return id ? (store.get(kind,id)?json(present(store.get(kind,id))):json({error:'Not found'},404)) : json(store.all(kind).map(present));}
           if(req.method==='POST' && !id){const item=validate(kind,await body(req));if(kind==='meals' && store.all(kind).some(x=>x.date===item.date && x.slot===item.slot))fail('A meal already exists in this slot. Edit it instead.',409);return json(store.put(kind,item),201);}
-          if(req.method==='PATCH' && id){const old=store.get(kind,id);if(!old)fail('Not found.',404);const item=validate(kind,{...old,...await body(req)});if(kind==='meals' && store.all(kind).some(x=>x.id!==id && x.date===item.date && x.slot===item.slot))fail('A meal already exists in this slot.',409);return json(store.put(kind,{...item,id}));}
+          if(req.method==='PATCH' && id){const old=store.get(kind,id);if(!old)fail('Not found.',404);const changes=await body(req);if(!changes||typeof changes!=='object'||Array.isArray(changes))fail('Expected an object.');const merged={...(kind==='freezer'?freezerBatch(old):old),...changes};if(kind==='freezer'){if(!Object.hasOwn(changes,'portions'))delete merged.portions;else if(!Object.hasOwn(changes,'quantity'))delete merged.quantity;}const item=validate(kind,merged);if(kind==='meals' && store.all(kind).some(x=>x.id!==id && x.date===item.date && x.slot===item.slot))fail('A meal already exists in this slot.',409);return json(store.put(kind,{...item,id}));}
           if(req.method==='DELETE' && id){if(!store.remove(kind,id))fail('Not found.',404);return json({ok:true});}
         }
         return json({error:'Not found.'},404);
