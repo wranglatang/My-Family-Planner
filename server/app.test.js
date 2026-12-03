@@ -137,3 +137,30 @@ test('freezer inventory persists, is protected by the token and survives clearin
  const next=createApp({dbPath:path,seed:false});
  assert.equal(next.store.all('freezer')[0].portions,5);next.store.db.close();
 });
+test('freezer eat-by dates are optional, validated, retained during use and editable',async t=>{
+ const {request}=await setup(t);
+ const {data}=await request('freezer','POST',{title:'Soup',portions:4,frozenOn:'2026-12-03',eatBy:'2027-02-03'});
+ const id=data.id;
+ assert.equal(data.eatBy,'2027-02-03');
+ assert.equal((await request('freezer/'+id+'/adjust','POST',{delta:-1})).data.eatBy,'2027-02-03');
+ assert.equal((await request('freezer/'+id,'PATCH',{notes:'Keep date'})).data.eatBy,'2027-02-03');
+ for(const eatBy of ['2027-02-30',false,5])assert.equal((await request('freezer/'+id,'PATCH',{eatBy})).status,400);
+ assert.equal((await request('freezer/'+id,'GET')).data.eatBy,'2027-02-03');
+ assert.equal((await request('freezer/'+id,'PATCH',{eatBy:'2027-03-01'})).data.eatBy,'2027-03-01');
+ assert.equal((await request('freezer/'+id,'PATCH',{eatBy:''})).data.eatBy,null);
+ assert.equal((await request('freezer/'+id,'PATCH',{eatBy:null})).data.eatBy,null);
+ assert.equal((await request('freezer','POST',{title:'No date',portions:2})).data.eatBy,null);
+});
+test('a frozen meal can be planned without consuming portions or replacing another meal',async t=>{
+ const {request}=await setup(t);
+ const {data:batch}=await request('freezer','POST',{title:'Lasagne',portions:6,eatBy:'2027-01-01'});
+ const plan={title:batch.title,date:'2026-12-04',slot:'lunch'};
+ const created=await request('meals','POST',plan);
+ assert.equal(created.status,201);
+ assert.equal((await request('board?week=2026-12-03')).data.meals[0].title,'Lasagne');
+ assert.equal((await request('freezer/'+batch.id)).data.portions,6);
+ assert.equal((await request('meals','POST',{...plan,title:'Another meal'})).status,409);
+ assert.equal((await request('meals/'+created.data.id)).data.title,'Lasagne');
+ assert.equal((await request('meals','POST',{...plan,date:'2026-12-05',slot:'breakfast'})).status,201);
+ assert.equal((await request('freezer/'+batch.id)).data.portions,6);
+});

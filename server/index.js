@@ -17,8 +17,10 @@ function validate(kind,b) {
   if(kind==='freezer'){
     if(!Number.isInteger(b.portions)||b.portions<0||b.portions>10000)fail('Enter a whole number of portions from 0 to 10000.');
     out.portions=b.portions;
-    if(b.frozenOn===undefined||b.frozenOn===null||b.frozenOn==='')out.frozenOn=null;
-    else {if(!validDate(b.frozenOn))fail('Choose a valid frozen-on date or leave it empty.');out.frozenOn=b.frozenOn;}
+    for(const field of ['frozenOn','eatBy']){
+      if(b[field]===undefined||b[field]===null||b[field]==='')out[field]=null;
+      else {if(!validDate(b[field]))fail(field==='eatBy'?'Choose a valid eat-by date or leave it empty.':'Choose a valid frozen-on date or leave it empty.');out[field]=b[field];}
+    }
     for(const [field,max] of [['location',100],['notes',1000]]){if(!string(b[field]??'',max))fail(field==='location'?'Keep the freezer location under 100 characters.':'Keep batch notes under 1000 characters.');out[field]=(b[field]??'').trim();}
   }
   if(['meals','events'].includes(kind)) {if(!validDate(b.date))fail('Choose a valid date.'); out.date=b.date;}
