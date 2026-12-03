@@ -16,14 +16,11 @@ function validate(kind,b) {
   if(!string(b.title,160) || !b.title.trim())fail('Please add a title (up to 160 characters).');
   const out={title:b.title.trim()};
   if(kind==='freezer'){
-    const servings=b.servingsPerItem===undefined?1:b.servingsPerItem;
-    if(!Number.isInteger(servings)||servings<1||servings>100)fail('Enter 1 to 100 servings per item.');
-    const quantity=b.quantity===undefined?b.portions/servings:b.quantity;
-    if(!Number.isInteger(quantity)||quantity<0||quantity>10000||quantity*servings>10000)fail('Enter a whole number of items, with up to 10000 servings in the batch.');
-    if(b.portions!==undefined&&b.portions!==quantity*servings)fail('The serving count must match the number of whole items.');
-    const unit=b.unit===undefined?'portion':b.unit;
-    if(!Object.hasOwn(freezerUnits,unit)||typeof unit!=='string')fail('Choose a portion, pie, tub, bag, tray or container.');
-    Object.assign(out,{quantity,servingsPerItem:servings,unit,portions:quantity*servings});
+    if(Object.hasOwn(b,'portions')||Object.hasOwn(b,'servingsPerItem'))fail('Use quantity and unit to count freezer items.');
+    if(!Number.isInteger(b.quantity)||b.quantity<0||b.quantity>10000)fail('Enter a whole number of items from 0 to 10000.');
+    const unit=b.unit===undefined?'item':b.unit;
+    if(typeof unit!=='string'||!Object.hasOwn(freezerUnits,unit))fail('Choose items, pies, tubs, bags, trays or containers.');
+    Object.assign(out,{quantity:b.quantity,unit});
     for(const field of ['frozenOn','eatBy']){
       if(b[field]===undefined||b[field]===null||b[field]==='')out[field]=null;
       else {if(!validDate(b[field]))fail(field==='eatBy'?'Choose a valid eat-by date or leave it empty.':'Choose a valid frozen-on date or leave it empty.');out[field]=b[field];}
@@ -71,25 +68,22 @@ export function createApp({dbPath=process.env.DATA_DIR ? resolve(process.env.DAT
         if(kind==='freezer'&&id&&parts[3]==='adjust'&&parts.length===4&&req.method==='POST'){
           const b=await body(req);
           if(!b||typeof b!=='object'||Array.isArray(b))fail('Expected an object.');
-          const byItems=Object.hasOwn(b,'deltaItems');
-          if(byItems&&Object.hasOwn(b,'delta'))fail('Supply deltaItems or delta, not both.');
-          const delta=byItems?b.deltaItems:b.delta;
-          if(!Number.isInteger(delta)||delta===0||Math.abs(delta)>10000)fail('Supply a non-zero whole-number change from -10000 to 10000.');
+          if(Object.hasOwn(b,'delta'))fail('Use deltaItems to adjust the item count.');
+          const delta=b.deltaItems;
+          if(!Number.isInteger(delta)||delta===0||Math.abs(delta)>10000)fail('Supply deltaItems as a non-zero whole number from -10000 to 10000.');
           // Read after receiving the body, then update synchronously so two devices
-          // using the last portion cannot overwrite each other or go below zero.
+          // cannot both take the final item or overwrite one another's changes.
           const stored=store.get(kind,id);if(!stored)fail('Not found.',404);
-          const old=freezerBatch(stored),change=byItems?delta:delta/old.servingsPerItem;
-          if(!Number.isInteger(change))fail('This batch must be used in whole items. Use deltaItems to adjust pies or containers.');
-          const quantity=old.quantity+change,portions=quantity*old.servingsPerItem;
+          const old=freezerBatch(stored),quantity=old.quantity+delta;
           if(quantity<0)fail('There are not that many items left. Refresh the inventory and try again.',409);
-          if(portions>10000)fail('A batch can hold up to 10000 servings.',409);
-          return json(store.put(kind,{...old,quantity,portions}));
+          if(quantity>10000)fail('A batch can hold up to 10000 items.',409);
+          return json(store.put(kind,{...old,quantity}));
         }
         if(kinds.includes(kind)){
           if(parts.length>3)return json({error:'Not found.'},404);
           if(req.method==='GET'){const present=item=>kind==='freezer'?freezerBatch(item):item;return id ? (store.get(kind,id)?json(present(store.get(kind,id))):json({error:'Not found'},404)) : json(store.all(kind).map(present));}
           if(req.method==='POST' && !id){const item=validate(kind,await body(req));if(kind==='meals' && store.all(kind).some(x=>x.date===item.date && x.slot===item.slot))fail('A meal already exists in this slot. Edit it instead.',409);return json(store.put(kind,item),201);}
-          if(req.method==='PATCH' && id){const old=store.get(kind,id);if(!old)fail('Not found.',404);const changes=await body(req);if(!changes||typeof changes!=='object'||Array.isArray(changes))fail('Expected an object.');const merged={...(kind==='freezer'?freezerBatch(old):old),...changes};if(kind==='freezer'){if(!Object.hasOwn(changes,'portions'))delete merged.portions;else if(!Object.hasOwn(changes,'quantity'))delete merged.quantity;}const item=validate(kind,merged);if(kind==='meals' && store.all(kind).some(x=>x.id!==id && x.date===item.date && x.slot===item.slot))fail('A meal already exists in this slot.',409);return json(store.put(kind,{...item,id}));}
+          if(req.method==='PATCH' && id){const old=store.get(kind,id);if(!old)fail('Not found.',404);const changes=await body(req);if(!changes||typeof changes!=='object'||Array.isArray(changes))fail('Expected an object.');const merged={...(kind==='freezer'?freezerBatch(old):old),...changes};const item=validate(kind,merged);if(kind==='meals' && store.all(kind).some(x=>x.id!==id && x.date===item.date && x.slot===item.slot))fail('A meal already exists in this slot.',409);return json(store.put(kind,{...item,id}));}
           if(req.method==='DELETE' && id){if(!store.remove(kind,id))fail('Not found.',404);return json({ok:true});}
         }
         return json({error:'Not found.'},404);

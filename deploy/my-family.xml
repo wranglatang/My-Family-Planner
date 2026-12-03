@@ -18,7 +18,7 @@
   <ExtraParams>--user=99:100 --security-opt=no-new-privileges:true --cap-drop=ALL</ExtraParams>
   <Requires>Trusted home network or Tailscale access. Appdata must be writable by UID 99 / GID 100.</Requires>
   <License>MIT</License>
-  <Changes>0.1.11: Count whole pies, tubs and other frozen items with servings per item. Three pies serving two each show six servings total; Use 1 pie removes one whole pie. Existing counts are preserved, with API support for whole-item adjustments.</Changes>
+  <Changes>0.1.12: Simplified freezer inventory to item counts only: 3 pies, 4 tubs, and so on. Removed portion and serving fields and calculations. Existing item counts, eat-by dates and quick meal planning are preserved.</Changes>
   <Config Name="Web interface" Target="3001" Default="3080" Mode="tcp" Description="Host port for the family hub." Type="Port" Display="always" Required="true" Mask="false">3080</Config>
   <Config Name="Family data" Target="/data" Default="/mnt/user/appdata/my-family" Mode="rw" Description="Persistent database, including private calendar connection. Preserve and back up this directory when updating. The container runs as UID 99 / GID 100." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/my-family</Config>
   <Config Name="Time zone" Target="TZ" Default="Europe/London" Description="Household time zone for imported calendar events." Type="Variable" Display="always" Required="true" Mask="false">Europe/London</Config>
