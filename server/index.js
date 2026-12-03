@@ -6,7 +6,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { openStore, dateKey, monday, addDays } from './store.js';
 import { readFeed } from './calendar.js';
 const APP_VERSION=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
-const kinds=['meals','chores','events','notes'];
+const kinds=['meals','chores','events','notes','freezer'];
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 function string(value,max=500){return typeof value==='string' && value.length<=max;}
 function validDate(value){return /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;}
@@ -14,6 +14,13 @@ function validate(kind,b) {
   if(!b || typeof b!=='object' || Array.isArray(b))fail('Expected an object.');
   if(!string(b.title,160) || !b.title.trim())fail('Please add a title (up to 160 characters).');
   const out={title:b.title.trim()};
+  if(kind==='freezer'){
+    if(!Number.isInteger(b.portions)||b.portions<0||b.portions>10000)fail('Enter a whole number of portions from 0 to 10000.');
+    out.portions=b.portions;
+    if(b.frozenOn===undefined||b.frozenOn===null||b.frozenOn==='')out.frozenOn=null;
+    else {if(!validDate(b.frozenOn))fail('Choose a valid frozen-on date or leave it empty.');out.frozenOn=b.frozenOn;}
+    for(const [field,max] of [['location',100],['notes',1000]]){if(!string(b[field]??'',max))fail(field==='location'?'Keep the freezer location under 100 characters.':'Keep batch notes under 1000 characters.');out[field]=(b[field]??'').trim();}
+  }
   if(['meals','events'].includes(kind)) {if(!validDate(b.date))fail('Choose a valid date.'); out.date=b.date;}
   if(kind==='chores'){
     if(b.date===undefined || b.date===null || b.date==='') out.date=null;
@@ -44,15 +51,27 @@ export function createApp({dbPath=process.env.DATA_DIR ? resolve(process.env.DAT
         if(req.headers.origin && req.headers.origin!==`http://${req.headers.host}` && req.headers.origin!==`https://${req.headers.host}` && req.headers.origin!=='http://127.0.0.1:5173' && req.headers.origin!=='http://localhost:5173')fail('Origin not allowed.',403);
         const parts=path.split('/').filter(Boolean);const kind=parts[1], id=parts[2];
         const week=url.searchParams.get('week') || monday(dateKey());if(!validDate(week))fail('Invalid week date.');
-        if(kind==='board' && req.method==='GET'){const calendar=await feed(week,addDays(week,6));return json({family:store.setting('family'),week,meals:store.all('meals').filter(x=>x.date>=week && x.date<=addDays(week,6)),events:[...store.all('events').filter(x=>x.date>=week && x.date<=addDays(week,6)),...calendar.events].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),chores:store.all('chores'),notes:store.all('notes'),calendar:{...calendar,events:undefined},apiVersion:1,appVersion:APP_VERSION});}
+        if(kind==='board' && req.method==='GET'){const calendar=await feed(week,addDays(week,6));return json({family:store.setting('family'),week,meals:store.all('meals').filter(x=>x.date>=week && x.date<=addDays(week,6)),events:[...store.all('events').filter(x=>x.date>=week && x.date<=addDays(week,6)),...calendar.events].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),chores:store.all('chores'),notes:store.all('notes'),freezer:store.all('freezer'),calendar:{...calendar,events:undefined},apiVersion:1,appVersion:APP_VERSION});}
         if(kind==='family'){if(req.method==='GET')return json(store.setting('family'));if(req.method==='PUT'){const b=await body(req);if(!string(b.name,60)||!b.name.trim()||!Array.isArray(b.members)||b.members.length>12||b.members.some(x=>!string(x,40)||!x.trim()))fail('Add a family name and up to 12 names.');return json(store.setting('family',{...store.setting('family'),name:b.name.trim(),members:[...new Set(b.members.map(x=>x.trim()))]}));}}
         if(kind==='calendar'){
           if(req.method==='GET')return json(await feed(week,addDays(week,6),url.searchParams.has('refresh')));
           if(req.method==='DELETE'){store.setting('calendar',{});cache=null;return json({ok:true});}
           if(req.method==='PUT'){const b=await body(req);if(!string(b.url,2048)||!b.url)fail('Paste a private iCal URL.');await readFeed(b.url,week,addDays(week,6));store.setting('calendar',{url:b.url});cache=null;return json({connected:true});}
         }
-        if(kind==='sample' && req.method==='DELETE'){if(store.setting('family').sample){store.db.exec('DELETE FROM records');store.setting('family',{...store.setting('family'),sample:false});}return json({ok:true});}
+        if(kind==='sample' && req.method==='DELETE'){if(store.setting('family').sample){store.db.exec("DELETE FROM records WHERE kind IN ('meals','events','chores','notes')");store.setting('family',{...store.setting('family'),sample:false});}return json({ok:true});}
+        if(kind==='freezer'&&id&&parts[3]==='adjust'&&parts.length===4&&req.method==='POST'){
+          const b=await body(req);
+          if(!Number.isInteger(b.delta)||b.delta===0||Math.abs(b.delta)>10000)fail('Supply a non-zero whole-number portion change from -10000 to 10000.');
+          // Read after receiving the body, then update synchronously so two devices
+          // using the last portion cannot overwrite each other or go below zero.
+          const old=store.get(kind,id);if(!old)fail('Not found.',404);
+          const portions=old.portions+b.delta;
+          if(portions<0)fail('There are not that many portions left. Refresh the inventory and try again.',409);
+          if(portions>10000)fail('A batch can hold up to 10000 portions.',409);
+          return json(store.put(kind,{...old,portions}));
+        }
         if(kinds.includes(kind)){
+          if(parts.length>3)return json({error:'Not found.'},404);
           if(req.method==='GET')return id ? (store.get(kind,id)?json(store.get(kind,id)):json({error:'Not found'},404)) : json(store.all(kind));
           if(req.method==='POST' && !id){const item=validate(kind,await body(req));if(kind==='meals' && store.all(kind).some(x=>x.date===item.date && x.slot===item.slot))fail('A meal already exists in this slot. Edit it instead.',409);return json(store.put(kind,item),201);}
           if(req.method==='PATCH' && id){const old=store.get(kind,id);if(!old)fail('Not found.',404);const item=validate(kind,{...old,...await body(req)});if(kind==='meals' && store.all(kind).some(x=>x.id!==id && x.date===item.date && x.slot===item.slot))fail('A meal already exists in this slot.',409);return json(store.put(kind,{...item,id}));}

@@ -18,7 +18,7 @@
   <ExtraParams>--user=99:100 --security-opt=no-new-privileges:true --cap-drop=ALL</ExtraParams>
   <Requires>Trusted home network or Tailscale access. Appdata must be writable by UID 99 / GID 100.</Requires>
   <License>MIT</License>
-  <Changes>0.1.8: Our board now uses individual pinned cards for planned meals, upcoming plans, open chores and notes, with more cork showing. Empty meal slots stay out of the dashboard. Tap to edit or complete a job directly from its card.</Changes>
+  <Changes>0.1.9: Track batch-cooked food in the new freezer inventory. Save portion counts, frozen-on dates, locations and notes; use or add portions with one tap. Includes search, finished batches and read/write API support with safe stock adjustments.</Changes>
   <Config Name="Web interface" Target="3001" Default="3080" Mode="tcp" Description="Host port for the family hub." Type="Port" Display="always" Required="true" Mask="false">3080</Config>
   <Config Name="Family data" Target="/data" Default="/mnt/user/appdata/my-family" Mode="rw" Description="Persistent database, including private calendar connection. Preserve and back up this directory when updating. The container runs as UID 99 / GID 100." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/my-family</Config>
   <Config Name="Time zone" Target="TZ" Default="Europe/London" Description="Household time zone for imported calendar events." Type="Variable" Display="always" Required="true" Mask="false">Europe/London</Config>

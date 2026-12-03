@@ -18,6 +18,7 @@ Built for Unraid and trusted home/Tailscale networks. The responsive layout supp
 - **Our board:** individual pinned cards show the next four planned meals across all meal types, three upcoming plans, four open chores and three notes. Empty meal slots and completed jobs stay off the dashboard. Tap a card to open it, tick off a chore directly, or use the links to see everything.
 
 - **Meal planner:** breakfast, lunch and dinner for today and the next six days. Past days stay out of the menu; move forward in seven-day blocks and tap **Today** to return.
+- **Freezer inventory:** record each cooked batch and its remaining portions, with optional frozen-on date, drawer/location and notes. Use or add a portion with one tap, search what’s available, and keep finished batches tucked away. Dated batches appear oldest first. Planning a meal leaves stock unchanged; tap **Use one** when you take a portion. [See the freezer preview](docs/images/freezer-inventory.jpg).
 - **Family calendar:** opens with today and the next six days. Browse earlier or later seven-day blocks and tap **Today** to return to the week ahead. Add your own plans or connect one private iCal/ICS feed, including Google Calendar. Imported plans are read-only.
 - **Chores and jobs:** add a job, choose who it is for, tick it off, and reopen it when needed. Due dates are optional and hidden from the default form; use **Add a due date** only when needed. The list spans all dates.
 - **Little notes:** reminders, good ideas and messages on sticky notes in four paper colours.
@@ -160,18 +161,22 @@ All responses use JSON. There is no browser CORS allowance for other sites. Serv
 | Endpoint | Methods | Response / fields |
 | --- | --- | --- |
 | `/api/health` | GET | `{ "ok": true, "version": "0.1.1" }` |
-| `/api/board?week=2026-11-23` | GET | Family, seven days of meals/local + imported events, all chores, notes, calendar status, appVersion |
+| `/api/board?week=2026-11-23` | GET | Family, seven days of meals/local + imported events, all chores, notes and freezer batches, calendar status, appVersion |
 | `/api/meals` | GET, POST | `{title, date, slot}`; slot is `breakfast`, `lunch`, or `dinner` |
 | `/api/events` | GET, POST | Local plans: `{title, date, time?, member?, detail?, color?}` |
 | `/api/chores` | GET, POST | `{title, member?, done, date?}`; omitted, empty or `null` date means no due date |
 | `/api/notes` | GET, POST | `{title, text?, color?}` |
+| `/api/freezer` | GET, POST | `{title, portions, frozenOn?, location?, notes?}`; portions is a whole number from 0 to 10000 |
+| `/api/freezer/{id}/adjust` | POST | `{delta}`; add or use a whole number of portions, e.g. `-2` to use two |
 | `/api/{resource}/{id}` | GET, PATCH, DELETE | Read, partially update, or remove a local record |
 | `/api/family` | GET, PUT | `{name, members: ["Alex", "Jamie"]}` |
 | `/api/calendar?week=2026-11-23` | GET | Imported events and connection status; `&refresh=1` bypasses cache |
 | `/api/calendar` | PUT, DELETE | Connect with `{url}` or disconnect; the stored URL is never returned |
-| `/api/sample` | DELETE | Clear all board records only while the household is marked as using example data |
+| `/api/sample` | DELETE | Clear meals, local plans, chores and notes only while the household is marked as using example data; freezer batches are preserved |
 
 `week` defaults to the current Monday. Supply a Monday for conventional week views; any valid date selects seven days from that date. `/api/events` contains local events only; use `/api/board` or `/api/calendar` to include the connected feed. `color` can be `yellow`, `sage`, `blue`, or `peach`. Create returns `201` with the record and generated ID. Duplicate meal slots return `409`. Validation returns `400`; missing records `404`; missing/incorrect access tokens `401`. Deleting returns `{ "ok": true }`.
+
+Freezer batches are included in `/api/board` regardless of the selected week. An omitted, empty or `null` `frozenOn` means no date; `location` and `notes` default to empty strings. Use `PATCH /api/freezer/{id}` to edit batch details or set an absolute portion count. For shortcuts and quick use/restock buttons, prefer `POST /api/freezer/{id}/adjust` with `{ "delta": -1 }` or `{ "delta": 1 }`: adjustments use the current count on the server so simultaneous requests cannot lose a change. Taking more portions than remain returns `409` and leaves the count unchanged. Zero-portion batches remain saved as finished batches.
 
 ```sh
 # Read a whole board (add the Authorization header only if API_TOKEN is set)

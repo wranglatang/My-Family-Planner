@@ -1,0 +1,41 @@
+import React,{useState} from 'react';
+import {Snowflake,Plus,Minus,Trash2,MapPin} from 'lucide-react';
+
+const dateLabel=date=>new Date(date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+export function FreezerPage({items,busy,open,adjust}){
+ const [query,setQuery]=useState('');
+ const stocked=items.filter(item=>item.portions>0),finished=items.filter(item=>item.portions===0);
+ const portions=stocked.reduce((sum,item)=>sum+item.portions,0);
+ const matches=item=>[item.title,item.location,item.notes].some(value=>(value||'').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+ const oldestFirst=(a,b)=>(a.frozenOn||'9999').localeCompare(b.frozenOn||'9999')||a.title.localeCompare(b.title);
+ const available=stocked.filter(matches).sort(oldestFirst),used=finished.filter(matches).sort(oldestFirst);
+ const card=item=><article className={'paper freezer-batch '+(item.portions===0?'freezer-finished':'')} key={item.id}>
+  <span className="tape tape-top" aria-hidden="true"/>
+  <div className="freezer-batch-heading"><Snowflake size={21}/><button className="text-button" onClick={()=>open('freezer',item)} aria-label={'Edit batch: '+item.title}>Edit batch</button></div>
+  <h2>{item.title}</h2>
+  <div className="freezer-quantity"><strong>{item.portions}</strong><span>{item.portions===1?'portion left':'portions left'}</span></div>
+  {(item.frozenOn||item.location)&&<div className="freezer-batch-details">{item.frozenOn&&<span>Frozen {dateLabel(item.frozenOn)}</span>}{item.location&&<span><MapPin size={15}/>{item.location}</span>}</div>}
+  {item.notes&&<p className="freezer-batch-notes">{item.notes}</p>}
+  <div className="freezer-batch-actions"><button className="secondary-button" disabled={busy||item.portions===0} aria-label={'Use one portion of '+item.title} onClick={()=>adjust(item,-1)}><Minus size={16}/>Use one</button><button className="secondary-button" disabled={busy||item.portions>=10000} aria-label={'Add one portion to '+item.title} onClick={()=>adjust(item,1)}><Plus size={16}/>Add one</button></div>
+ </article>;
+ return <section className="corkboard full-board freezer-board" aria-label="Freezer inventory">
+  <div className="freezer-summary"><div><Snowflake size={22}/><strong>{portions} {portions===1?'portion':'portions'} ready</strong><span>across {stocked.length} {stocked.length===1?'batch':'batches'}</span></div><p>A little preparation. An easier day.</p></div>
+  <label className="freezer-search">Find something in the freezer<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search meals, drawers or notes…"/></label>
+  {available.length?<div className="freezer-grid">{available.map(card)}</div>:<div className="paper freezer-empty"><span className="tape tape-top"/><Snowflake size={32}/><h2>{query.trim()?'Nothing matches that search.':finished.length?'Ready for the next batch.':'Good food, tucked away.'}</h2><p>{query.trim()?'Try a different meal or freezer location.':finished.length?'Your finished batches are below. Add a new batch when you’ve cooked something.':'Add your first batch so everyone can see what’s ready, without opening the freezer.'}</p>{!query.trim()&&<button className="primary-button" onClick={()=>open('freezer')}><Plus size={17}/>Add a batch</button>}</div>}
+  {used.length>0&&<details className="freezer-used"><summary>Finished batches · {used.length}</summary><div className="freezer-grid">{used.map(card)}</div></details>}
+  <p className="freezer-footnote">Batches with a frozen-on date appear oldest first. Keep separate batches for different cooking days.</p>
+ </section>;
+}
+export function FreezerModal({item,busy,close,save,remove,Modal}){
+ const [confirm,setConfirm]=useState(false);
+ return <Modal close={close} title={item.id?'Edit freezer batch':'Add a freezer batch'}><form onSubmit={e=>{e.preventDefault();const fields=Object.fromEntries(new FormData(e.currentTarget));save({...fields,portions:Number(fields.portions)});}}>
+  <div className="modal-fields"><fieldset disabled={busy}>
+   <label>What have you cooked?<input required maxLength={160} name="title" defaultValue={item.title||''} placeholder="Lasagne, soup, a favourite curry…"/></label>
+   <label>Portions left<input type="number" inputMode="numeric" required min="0" max="10000" step="1" name="portions" defaultValue={item.portions??4}/><small>Count individual servings, so a tub for two is two portions.</small></label>
+   <label><span className="field-label">Frozen on <span className="optional">(optional)</span></span><input type="date" name="frozenOn" defaultValue={item.frozenOn||''}/></label>
+   <label><span className="field-label">Where is it? <span className="optional">(optional)</span></span><input maxLength={100} name="location" defaultValue={item.location||''} placeholder="Kitchen freezer, bottom drawer…"/></label>
+   <label><span className="field-label">Batch notes <span className="optional">(optional)</span></span><textarea rows={3} maxLength={1000} name="notes" defaultValue={item.notes||''} placeholder="What’s in the tubs, or anything worth remembering…"/></label>
+  </fieldset></div>
+  <div className="modal-actions">{item.id&&<button type="button" className="delete-button" disabled={busy} onClick={()=>confirm?remove():setConfirm(true)}><Trash2 size={16}/>{confirm?'Confirm delete':'Delete batch'}</button>}<div className="action-spacer"/><button type="button" className="secondary-button" onClick={close}>Cancel</button><button className="primary-button" disabled={busy}>{busy?'Saving…':'Save batch'}</button></div>
+ </form></Modal>;
+}
