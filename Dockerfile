@@ -1,4 +1,4 @@
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -8,7 +8,7 @@ COPY src ./src
 COPY shared ./shared
 RUN npm run build
 
-FROM node:24-alpine
+FROM node:25-alpine
 ARG VERSION=development
 LABEL org.opencontainers.image.source="https://github.com/wranglatang/My-Family-Planner" \
       org.opencontainers.image.title="My Family" \
