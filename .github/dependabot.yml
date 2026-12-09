@@ -12,6 +12,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Node 25 is end of life; keep receiving updates for supported releases.
+    ignore:
+      - dependency-name: node
+        versions: ['25.x']
   - package-ecosystem: github-actions
     directory: /
     schedule:
