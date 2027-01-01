@@ -35,6 +35,26 @@ for (const [month, monday] of [['01', '2027-01-11'], ['07', '2027-07-12']]) {
   }
 }
 
+test('a moved timed invite without its series appears once', async t => {
+  const lines = event('invite', `RECURRENCE-ID${london}20270112T100000`, `DTSTART${london}20270113T100000`);
+  const rows = await board(t, lines, '2027-01-11', 1);
+  assert.deepEqual(rows.map(r => [r.date, r.time]), [['2027-01-13', '10:00']]);
+});
+
+test('a moved all-day invite without its series appears once in the new week', async t => {
+  const lines = event('invite', `RECURRENCE-ID${day}20270613`, `DTSTART${day}20270614`);
+  const rows = await board(t, lines, '2027-06-14', 1);
+  assert.deepEqual(rows.map(r => [r.date, r.time]), [['2027-06-14', '']]);
+});
+
+test('two moved invites sharing a UID without their series each appear once', async t => {
+  const rows = await board(t, [
+    ...event('first', `RECURRENCE-ID${day}20270607`, `DTSTART${day}20270608`),
+    ...event('second', `RECURRENCE-ID${day}20270614`, `DTSTART${day}20270615`)
+  ], '2027-06-07', 2);
+  assert.deepEqual(rows.map(r => [r.date, r.title]), [['2027-06-08', 'first'], ['2027-06-15', 'second']]);
+});
+
 for (const dates of [
   ['2027-03-22', '2027-03-29', '2027-04-05'],
   ['2027-10-25', '2027-11-01', '2027-11-08']

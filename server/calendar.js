@@ -27,7 +27,8 @@ export async function readFeed(url, from, to) {
       events.push({id:`feed-${item.uid}-${day}`,title:String(event.summary || 'Calendar event'),
         date, time:allDay?'':timeOf(start), detail:String(event.location || ''),member:'Calendar',color:'blue',external:true});
     }
-    const occurrences = item.rrule ? item.rrule.between(lower,upper,true) : [item.start];
+    // Without a parent series, node-ical also lists the invite in its own overrides.
+    const occurrences = item.rrule ? item.rrule.between(lower,upper,true) : item.recurrenceid ? [] : [item.start];
     for (const start of occurrences) {
       const day = dayOf(start);
       if (!overrides.has(day)) add(item, start, day);
