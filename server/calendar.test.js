@@ -95,3 +95,35 @@ test('New York Sunday evenings land on household Mondays', async t => {
     'RRULE:FREQ=WEEKLY;COUNT=2'), '2027-06-07', 2);
   assert.deepEqual(rows.map(r => r.date), ['2027-06-07', '2027-06-14']);
 });
+
+const weekly = 'RRULE:FREQ=WEEKLY;COUNT=4';
+function checkSeries(name, lines, monday, dates, time = '') {
+  test(name, async t => {
+    const rows = await board(t, lines, monday, 5);
+    assert.deepEqual(rows.map(r => [r.date, r.time]), dates.map(date => [date, time]));
+  });
+}
+
+for (const dates of [
+  ['2027-03-15', '2027-03-22', '2027-03-29', '2027-04-05'],
+  ['2027-10-18', '2027-10-25', '2027-11-01', '2027-11-08']
+]) {
+  const start = dates[0].replaceAll('-', '');
+  checkSeries(`Monday stays at 00:30 across clock change from ${dates[0]}`,
+    event('repeat', `DTSTART${london}${start}T003000`, weekly), dates[0], dates, '00:30');
+}
+
+const sunday = [`DTSTART${london}20270606T233000`, weekly];
+checkSeries('summer Sundays at 23:30', event('repeat', ...sunday), '2027-05-31',
+  ['2027-06-06', '2027-06-13', '2027-06-20', '2027-06-27'], '23:30');
+checkSeries('summer Sundays at 23:30 with one date excluded',
+  event('repeat', ...sunday, `EXDATE${london}20270613T233000`), '2027-05-31',
+  ['2027-06-06', '2027-06-20', '2027-06-27'], '23:30');
+
+const mondays = event('repeat', `DTSTART${day}20270607`, weekly);
+checkSeries('all-day cancellation listed before its series', [
+  ...event('repeat', `RECURRENCE-ID${day}20270614`, `DTSTART${day}20270614`, 'STATUS:CANCELLED'),
+  ...mondays
+], '2027-06-07', ['2027-06-07', '2027-06-21', '2027-06-28']);
+checkSeries('all-day summer Mondays', mondays, '2027-06-07',
+  ['2027-06-07', '2027-06-14', '2027-06-21', '2027-06-28']);
